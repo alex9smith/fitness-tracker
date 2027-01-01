@@ -5,6 +5,7 @@ import pytest
 
 from app.imports.file import find_kind, parse_file
 from app.imports.parsed import ImportFailed
+from app.imports.xml import parse_xml
 from tests.test_activities import URL, add, upload
 
 GPX_START = """<?xml version="1.0" encoding="UTF-8"?>
@@ -121,6 +122,19 @@ def test_kinds(encoding):
 def test_bad_files(data, message):
     with pytest.raises(ImportFailed, match=message):
         parse_file(data)
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-16", "utf-16-le", "utf-16-be"])
+def test_doctype_is_refused(encoding):
+    text = make_gpx().decode()
+    start = text.index("<gpx")
+    for doctype, is_refused in (("", False), ('<!DOCTYPE gpx [<!ENTITY a "aaaa">]>', True)):
+        data = (doctype + text[start:]).encode(encoding)
+        if is_refused:
+            with pytest.raises(ImportFailed):
+                parse_xml(data)
+        else:
+            assert parse_xml(data).duration == 120
 
 
 async def test_upload_and_download(client):

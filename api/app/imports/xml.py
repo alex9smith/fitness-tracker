@@ -1,11 +1,13 @@
 """Reads GPX and TCX files, which most apps and websites can export."""
 
 import math
+from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from hashlib import sha256
 from itertools import pairwise
 from xml.etree.ElementTree import Element, ParseError, fromstring
+from xml.parsers.expat import ExpatError, ParserCreate
 
 from app.imports.parsed import MAX_RECORDS, OTHER_SPORT, UNREADABLE, ImportFailed, ParsedActivity, Streams
 from app.path import build_thumbnail, encode, find_ascent, metres_between, simplify
@@ -41,17 +43,39 @@ class Recording:
     totals: dict[str, float] = field(default_factory=dict)
 
 
-def parse_xml(data: bytes, sport: str | None = None) -> ParsedActivity:
-    # Neither kind of file has one. They can make a small file use a lot of memory.
-    if b"<!DOCTYPE" in data:
+class FoundElement(Exception):
+    pass
+
+
+def refuse_doctype(data: bytes) -> None:
+    """Neither kind of file has a doctype. They can make a small file use a lot of memory.
+
+    The parser looks for it, because searching for the text would miss it in some encodings, such as UTF-16.
+    """
+
+    def on_doctype(*_: object) -> None:
         raise ImportFailed(UNREADABLE)
+
+    def on_element(*_: object) -> None:
+        raise FoundElement
+
+    parser = ParserCreate()
+    parser.StartDoctypeDeclHandler = on_doctype
+    parser.StartElementHandler = on_element
+    # It can only come before the first element, so there's no need to read the rest.
+    with suppress(FoundElement):
+        parser.Parse(data, True)
+
+
+def parse_xml(data: bytes, sport: str | None = None) -> ParsedActivity:
     try:
+        refuse_doctype(data)
         root = fromstring(data)
         readers = {"gpx": read_gpx, "TrainingCenterDatabase": read_tcx}
         if name_of(root) not in readers:
             raise ImportFailed(UNREADABLE)
         return build_activity(data, readers[name_of(root)](root, sport))
-    except (ParseError, ValueError, OverflowError, LookupError) as error:
+    except (ParseError, ExpatError, ValueError, OverflowError, LookupError) as error:
         raise ImportFailed(UNREADABLE) from error
 
 
