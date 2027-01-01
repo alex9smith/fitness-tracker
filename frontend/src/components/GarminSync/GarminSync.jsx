@@ -16,6 +16,9 @@ function GarminSync({ initial }) {
   const [hasFinished, setHasFinished] = useState(false);
   const { syncing } = garmin;
 
+  // The page can load its data again at any time.
+  useEffect(() => setGarmin(initial), [initial]);
+
   useEffect(() => {
     if (!syncing) {
       return;

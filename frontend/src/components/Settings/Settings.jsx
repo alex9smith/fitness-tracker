@@ -47,7 +47,10 @@ function Settings() {
       <GarminSettings garmin={garmin} />
       <form className="panel stack" onSubmit={onSubmit}>
         <h2>Your preferences</h2>
-        <p className="muted">Logged in as {user.email}</p>
+        <p className="muted">
+          Logged in as {user.email} ·{" "}
+          <a href="/cdn-cgi/access/logout">Log out</a>
+        </p>
         <label className="field">
           Distances
           <select name="units" className="input" defaultValue={user.units}>

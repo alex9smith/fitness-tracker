@@ -10,14 +10,14 @@
 8. Can see everywhere they've ridden on one map
 9. Can see how far each bike and its parts have gone, and what needs maintenance
 10. Can download all their data
-11. Several people can use one installation, and each only sees their own rides and goals
+11. Can go on a phone's home screen and open like an app
+12. Several people can use one installation, and each only sees their own rides and goals
 
 ### Future features
 
 - Import from exercise bikes
 - Opt-in sharing, hiding the start and end of routes
 - Push notifications for a met goal, maintenance, or an expiring Garmin key
-- An installable phone app
 - Weather
 - Planned routes
 

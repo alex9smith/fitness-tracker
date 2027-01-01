@@ -46,6 +46,10 @@ The app then checks for new rides every 30 minutes, and **Update now** checks st
 
 Without a key, people can upload FIT, GPX and TCX files, and add rides by hand.
 
+### On a phone
+
+The site can go on a phone's home screen, and then opens like an app. On an iPhone, open it in Safari and choose **Share**, then **Add to Home Screen**. On Android, open it in Chrome and choose **Add to Home screen** from the menu. An iPhone asks for a login again the first time. The app needs a connection, and keeps no rides on the phone.
+
 ### Maps
 
 Maps come from [OpenFreeMap](https://openfreemap.org) by default, which is free and needs no key. Each person's browser asks it for the area around the ride they're looking at, so it can tell roughly where that is. Set `MAP_STYLE_URL` to use another provider, or your own.
