@@ -67,6 +67,20 @@ test("time in heart rate zones", async ({ page, api }) => {
   await expect(zones.getByRole("listitem").nth(4)).toContainText("0%");
 });
 
+test("heatmap of every ride", async ({ page, api }) => {
+  await page.goto("/heatmap");
+  await expect(page.getByText(/no rides with a route/)).toBeVisible();
+
+  await api.upload(makeFit(1, 1));
+  await api.upload(makeFit(400, 2));
+  await page.goto("/rides");
+  await page.getByRole("link", { name: "Heatmap" }).click();
+  await expect(page.locator(".heatmap")).toHaveAttribute("data-drawn", "true");
+  await expect(page.getByText("2 rides")).toBeVisible();
+  await page.getByLabel("Year").selectOption({ index: 1 });
+  await expect(page.getByText("1 ride", { exact: true })).toBeVisible();
+});
+
 test("add, change and delete a ride by hand", async ({ page }) => {
   await page.goto("/add");
   await page.getByLabel("Started").fill("2026-06-10T18:00");
@@ -124,7 +138,7 @@ test("the timeline has months, a filter and more pages", async ({ page, api }) =
 test("fits on a phone", async ({ page, api }) => {
   await page.setViewportSize({ width: 375, height: 700 });
   const { id } = await api.upload(makeFit());
-  for (const path of ["/", "/rides", `/rides/${id}`, "/goals", "/stats", "/add", "/settings"]) {
+  for (const path of ["/", "/rides", `/rides/${id}`, "/heatmap", "/goals", "/stats", "/add", "/settings"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.waitForLoadState("networkidle");

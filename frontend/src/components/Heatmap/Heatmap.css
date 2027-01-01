@@ -1,0 +1,12 @@
+.heatmap {
+  height: calc(100vh - 170px);
+  min-height: 360px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--inset);
+}
+@media (max-width: 799px) {
+  .heatmap {
+    height: calc(100vh - 210px);
+  }
+}

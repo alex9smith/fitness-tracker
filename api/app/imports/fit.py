@@ -11,6 +11,7 @@ import fitdecode
 from fitdecode import FitDataMessage
 
 from app.imports.parsed import ImportFailed, ParsedRide, Streams
+from app.imports.path import encode, simplify
 
 MAX_FILE_SIZE = 25 * 1024 * 1024
 # About 3 days, at one a second.
@@ -112,6 +113,8 @@ def build_ride(data: bytes, messages: dict[str, list[Message]]) -> ParsedRide:
     if average_heart_rate is None and heart_rates:
         average_heart_rate = round(sum(heart_rates) / len(heart_rates))
 
+    points = find_points(streams)
+
     return ParsedRide(
         started_at=started_at,
         local_start=find_local_start(messages["activity"], started_at),
@@ -128,7 +131,8 @@ def build_ride(data: bytes, messages: dict[str, list[Message]]) -> ParsedRide:
         average_cadence=value(session, "avg_cadence"),
         average_power=value(session, "avg_power"),
         calories=value(session, "total_calories"),
-        route=build_route(streams),
+        route=build_route(points),
+        path=encode(simplify(points)) if len(points) > 1 else None,
         streams=streams if records else None,
     )
 
@@ -175,12 +179,15 @@ def to_degrees(semicircles: int | None) -> float | None:
     return None if semicircles is None else round(semicircles * DEGREES, 6)
 
 
-def build_route(streams: Streams) -> list[list[float]] | None:
-    points = [
+def find_points(streams: Streams) -> list[list[float]]:
+    return [
         [latitude, longitude]
         for latitude, longitude in zip(streams.latitude or [], streams.longitude or [], strict=True)
         if latitude is not None
     ]
+
+
+def build_route(points: list[list[float]]) -> list[list[float]] | None:
     if len(points) < 2:
         return None
     if len(points) <= ROUTE_POINTS:

@@ -10,7 +10,16 @@ from app.imports import service as imports
 from app.imports.fit import MAX_FILE_SIZE
 from app.imports.parsed import ImportFailed
 from app.rides import service
-from app.rides.schemas import ManualRideChanges, MonthTotal, NewRide, RideChanges, RideDetails, RidePage, RideRecording
+from app.rides.schemas import (
+    ManualRideChanges,
+    MonthTotal,
+    NewRide,
+    RideChanges,
+    RideDetails,
+    RidePage,
+    RidePath,
+    RideRecording,
+)
 from app.users.dependencies import UserDep
 
 router = APIRouter(prefix="/rides", tags=["rides"])
@@ -26,6 +35,12 @@ async def list_rides(
 @router.get("/months")
 async def get_months(session: SessionDep, user: UserDep, indoor: bool | None = None) -> list[MonthTotal]:
     return await service.get_month_totals(session, user, indoor)
+
+
+@router.get("/paths")
+async def get_paths(session: SessionDep, user: UserDep) -> list[RidePath]:
+    """Where every ride went, for the heatmap."""
+    return await service.get_paths(session, user)
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)

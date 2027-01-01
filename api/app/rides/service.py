@@ -10,7 +10,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.garmin.models import SkippedGarminRide
 from app.rides.models import Ride, RideFile, RideStreams
-from app.rides.schemas import ManualRideChanges, MonthTotal, NewRide, RideChanges, RidePage, RideRecording, RideSummary
+from app.rides.schemas import (
+    ManualRideChanges,
+    MonthTotal,
+    NewRide,
+    RideChanges,
+    RidePage,
+    RidePath,
+    RideRecording,
+    RideSummary,
+)
 from app.rides.zones import find_zones
 from app.users.models import User
 from app.users.service import timezone_of
@@ -78,6 +87,13 @@ async def get_month_totals(session: AsyncSession, user: User, indoor: bool | Non
         query = query.where(Ride.indoor == indoor)
     rows = await session.execute(query.group_by(month).order_by(month.desc()))
     return [MonthTotal.model_validate(row, from_attributes=True) for row in rows]
+
+
+async def get_paths(session: AsyncSession, user: User) -> list[RidePath]:
+    """Newest first, without the rides that have no route."""
+    query = select(Ride.local_start, Ride.path).where(Ride.user_id == user.id, Ride.path.is_not(None))
+    rows = await session.execute(query.order_by(Ride.local_start.desc()))
+    return [RidePath.model_validate(row, from_attributes=True) for row in rows]
 
 
 async def find_overlap(session: AsyncSession, user: User, start: datetime, seconds: int) -> Ride | None:

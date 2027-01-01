@@ -8,6 +8,8 @@ import "./index.css";
 import AddRide from "./components/AddRide/AddRide";
 import Goals from "./components/Goals/Goals";
 import goalsLoader from "./components/Goals/loader";
+import Heatmap from "./components/Heatmap/Heatmap";
+import heatmapLoader from "./components/Heatmap/loader";
 import Home from "./components/Home/Home";
 import homeLoader from "./components/Home/loader";
 import Layout from "./components/Layout/Layout";
@@ -37,6 +39,7 @@ const router = createBrowserRouter([
           { path: "/", element: <Home />, loader: homeLoader },
           { path: "rides", element: <Rides />, loader: ridesLoader },
           { path: "rides/:rideId", element: <Ride />, loader: rideLoader },
+          { path: "heatmap", element: <Heatmap />, loader: heatmapLoader },
           { path: "goals", element: <Goals />, loader: goalsLoader },
           { path: "stats", element: <Stats />, loader: statsLoader },
           { path: "add", element: <AddRide /> },

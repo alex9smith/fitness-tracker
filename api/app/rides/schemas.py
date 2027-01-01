@@ -79,6 +79,14 @@ class RidePage(BaseModel):
     next: uuid.UUID | None
 
 
+class RidePath(BaseModel):
+    """Where a ride went."""
+
+    local_start: NaiveDatetime
+    # In Google's encoded polyline format, with 5 decimal places.
+    path: str
+
+
 class MonthTotal(BaseModel):
     # The first day of the month.
     month: NaiveDatetime

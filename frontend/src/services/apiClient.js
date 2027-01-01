@@ -67,6 +67,10 @@ class ApiClient {
     return this.#request(`/rides/months?${this.#rideQuery(options)}`);
   }
 
+  getPaths() {
+    return this.#request("/rides/paths");
+  }
+
   getRide(id) {
     return this.#request(`/rides/${id}`);
   }

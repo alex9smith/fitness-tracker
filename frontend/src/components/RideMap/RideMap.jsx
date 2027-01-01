@@ -1,19 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  LngLatBounds,
-  Map,
-  Marker,
-  NavigationControl,
-  setWorkerUrl,
-} from "maplibre-gl";
-import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
-import "maplibre-gl/dist/maplibre-gl.css";
+import { Marker } from "maplibre-gl";
+import { createMap } from "../../services/map";
 import { formatMeasure } from "../../services/measures";
 
 import "./RideMap.css";
-
-// The library can't find its own worker after Vite renames the files.
-setWorkerUrl(workerUrl);
 
 // One hue, from low to high. Maps don't use it for anything, unlike the blue of water.
 const ramp = ["#f79ac8", "#e85aa0", "#c42a78", "#8c1653", "#4f0a2e"];
@@ -89,25 +79,11 @@ function RideMap({ recording, measures, styleUrl, units, point }) {
       return;
     }
     const coordinates = points.map(({ at }) => at);
-    const bounds = coordinates.reduce(
-      (box, at) => box.extend(at),
-      new LngLatBounds()
-    );
-    let newMap;
-    try {
-      newMap = new Map({
-        container: container.current,
-        style: styleUrl,
-        bounds,
-        fitBoundsOptions: { padding: 40, maxZoom: 16 },
-        cooperativeGestures: true,
-      });
-    } catch {
-      // The browser can't draw maps, which needs WebGL.
+    const newMap = createMap(container.current, styleUrl, coordinates);
+    if (!newMap) {
       setHasFailed(true);
       return;
     }
-    newMap.addControl(new NavigationControl({ showCompass: false }));
     newMap.once("load", () => {
       newMap.addSource("route", {
         type: "geojson",

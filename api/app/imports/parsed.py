@@ -44,4 +44,5 @@ class ParsedRide:
     average_power: int | None = None
     calories: int | None = None
     route: list[list[float]] | None = None
+    path: str | None = None
     streams: Streams | None = None
