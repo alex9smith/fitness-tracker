@@ -3,6 +3,8 @@ from zoneinfo import ZoneInfo
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
+from app.places.schemas import Place
+
 
 def check_timezone(name: str) -> str:
     try:
@@ -26,6 +28,7 @@ class UserResponse(BaseModel):
     timezone: str | None
     week_start: WeekStart
     max_heart_rate: MaxHeartRate | None
+    home: Place | None
 
 
 class UserChanges(BaseModel):
@@ -37,3 +40,4 @@ class UserChanges(BaseModel):
     timezone: Timezone = "UTC"
     week_start: WeekStart = 0
     max_heart_rate: MaxHeartRate | None = None
+    home: Place | None = None

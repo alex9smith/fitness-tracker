@@ -22,6 +22,8 @@ async def test_export(client):
     bike = await add_bike(client)
     await add_part(client, bike)
     await client.put("/api/v1/goals/cycling/week/activities", json={"target": 3})
+    home = {"name": "Leith", "latitude": 55.97, "longitude": -3.17}
+    await client.patch("/api/v1/me", json={"home": home})
     await add(client, name='=HYPERLINK("http://evil.test")', notes="First, a comma\nand a line")
     activity = (await upload(client)).json()
 
@@ -38,6 +40,8 @@ async def test_export(client):
     assert manual["name"] == '\'=HYPERLINK("http://evil.test")'
     assert [(goal["period"], goal["target"]) for goal in read(archive, "goals.csv")] == [("week", "3.0")]
     assert [item["name"] for item in read(archive, "bikes.csv")] == ["Road"]
+    settings = read(archive, "settings.csv")[0]
+    assert (settings["units"], settings["home_name"], settings["home_latitude"]) == ("km", "Leith", "55.97")
     assert [(part["bike"], part["name"]) for part in read(archive, "parts.csv")] == [("Road", "Chain")]
 
 

@@ -1,20 +1,5 @@
 import { expect, makeFit, test } from "./fixtures.js";
 
-// Stands in for the real map, so that the tests don't depend on another website.
-const style = {
-  version: 8,
-  sources: {},
-  layers: [
-    { id: "sea", type: "background", paint: { "background-color": "#cfe3ee" } },
-  ],
-};
-
-test.beforeEach(async ({ page }) => {
-  await page.route("https://tiles.openfreemap.org/**", (route) =>
-    route.fulfill({ json: style })
-  );
-});
-
 test("upload an activity and see its map and charts", async ({ page }) => {
   await page.goto("/add");
   const files = page.getByLabel(/FIT, GPX or TCX files/);
@@ -57,7 +42,7 @@ test("time in heart rate zones", async ({ page, api }) => {
   await page.getByRole("link", { name: "Set your highest heart rate" }).click();
   await page.getByLabel("Your highest heart rate").fill("180");
   await page.getByRole("button", { name: "Save preferences" }).click();
-  await expect(page.getByRole("status").getByText("Saved")).toBeVisible();
+  await expect(page.getByRole("status").getByText("Saved", { exact: true })).toBeVisible();
 
   await page.goto(`/activities/${id}`);
   const zones = page.getByRole("region", { name: "Heart rate zones" });

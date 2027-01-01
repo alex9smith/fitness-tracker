@@ -1,0 +1,26 @@
+.places {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.place {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--inset);
+  text-align: left;
+  cursor: pointer;
+}
+.place:hover {
+  background: var(--accent-soft);
+}
+.place-search-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}

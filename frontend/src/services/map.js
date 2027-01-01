@@ -12,16 +12,19 @@ import "maplibre-gl/dist/maplibre-gl.css";
 // The library can't find its own worker after Vite renames the files.
 setWorkerUrl(workerUrl);
 
-// A map that shows all of these [longitude, latitude] points, or null if the browser can't draw maps, which needs WebGL.
-export function createMap(container, style, points) {
+// A map that shows all of these [longitude, latitude] points, or the whole world without any. Null if the browser can't
+// draw maps, which needs WebGL. Other options are MapLibre's.
+export function createMap(container, style, points, options) {
   const bounds = points.reduce((box, at) => box.extend(at), new LngLatBounds());
   try {
     const map = new Map({
       container,
       style,
-      bounds,
-      fitBoundsOptions: { padding: 40, maxZoom: 16 },
+      ...(points.length
+        ? { bounds, fitBoundsOptions: { padding: 40, maxZoom: 16 } }
+        : { center: [0, 25], zoom: 1 }),
       cooperativeGestures: true,
+      ...options,
     });
     map.addControl(new NavigationControl({ showCompass: false }));
     return map;

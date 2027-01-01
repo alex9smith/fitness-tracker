@@ -8,6 +8,9 @@ services:
     environment:
       DEV_USER_EMAIL: ${DEV_USER_EMAIL:-test@example.com}
       CORS_ORIGINS: http://localhost:3000
+    # Lets the browser tests put something in place of the services that the app asks.
+    extra_hosts:
+      - host.docker.internal:host-gateway
 
   postgres:
     ports:

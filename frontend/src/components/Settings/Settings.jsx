@@ -3,6 +3,7 @@ import { useLoaderData, useRevalidator } from "react-router";
 import { apiClient } from "../../services/apiClient";
 import { useUser } from "../Layout/Layout";
 import GarminSettings from "./GarminSettings";
+import HomeSettings from "./HomeSettings";
 
 const weekDays = [
   "Monday",
@@ -15,7 +16,7 @@ const weekDays = [
 ];
 
 function Settings() {
-  const { garmin } = useLoaderData();
+  const { garmin, config } = useLoaderData();
   const user = useUser();
   const { revalidate } = useRevalidator();
   const [status, setStatus] = useState({});
@@ -108,10 +109,11 @@ function Settings() {
           <span role="status">{status.message}</span>
         </div>
       </form>
+      <HomeSettings home={user.home} styleUrl={config.map_style_url} />
       <section className="panel stack">
         <h2>Your data</h2>
         <span>
-          A ZIP file with your activities, goals and bikes as spreadsheets, and the
+          A ZIP file with your activities, goals, bikes and settings as spreadsheets, and the
           original file of each activity.
         </span>
         <div>

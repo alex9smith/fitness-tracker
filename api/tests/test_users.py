@@ -6,7 +6,14 @@ URL = "/api/v1/me"
 
 
 async def test_new_user_gets_an_account(client):
-    expected = {"email": "rider@example.com", "units": "km", "timezone": None, "week_start": 0, "max_heart_rate": None}
+    expected = {
+        "email": "rider@example.com",
+        "units": "km",
+        "timezone": None,
+        "week_start": 0,
+        "max_heart_rate": None,
+        "home": None,
+    }
     responses = await asyncio.gather(*(client.get(URL) for _ in range(5)))
     assert [response.json() for response in responses] == [expected] * 5
 
@@ -21,6 +28,7 @@ async def test_change_only_what_is_sent(client):
         "timezone": "America/New_York",
         "week_start": 6,
         "max_heart_rate": None,
+        "home": None,
     }
 
 

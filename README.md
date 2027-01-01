@@ -22,17 +22,18 @@ Anyone the Access policy lets in gets an account on their first visit. There is 
 
 ### Settings
 
-| Variable                | Use                                                                       |
-| ----------------------- | ------------------------------------------------------------------------- |
-| `DB_PASSWORD`           | The database password. It goes into a URL, so use only letters and digits |
-| `DATA_DIR`              | The folder on the server that holds the database                          |
-| `SECRET_KEY`            | At least 32 characters, such as from `openssl rand -hex 32`               |
-| `ACCESS_TEAM_DOMAIN`    | The Cloudflare Access team domain, such as `my-team.cloudflareaccess.com` |
-| `ACCESS_AUD`            | The audience (AUD) tag of the Access application in front of this one     |
-| `SYNC_INTERVAL_MINUTES` | Optional. How often to check Garmin for new activities. Defaults to 30         |
-| `GARMIN_API_URL`        | Optional. Where to find Garmin's Personal API, if it moves                |
-| `MAP_STYLE_URL`         | Optional. The [MapLibre](https://maplibre.org) style for maps             |
-| `IMAGE_TAG`             | Optional. The image to run. Defaults to `main`                            |
+| Variable                | Use                                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------ |
+| `DB_PASSWORD`           | The database password. It goes into a URL, so use only letters and digits            |
+| `DATA_DIR`              | The folder on the server that holds the database                                     |
+| `SECRET_KEY`            | At least 32 characters, such as from `openssl rand -hex 32`                          |
+| `ACCESS_TEAM_DOMAIN`    | The Cloudflare Access team domain, such as `my-team.cloudflareaccess.com`            |
+| `ACCESS_AUD`            | The audience (AUD) tag of the Access application in front of this one                |
+| `SYNC_INTERVAL_MINUTES` | Optional. How often to check Garmin for new activities. Defaults to 30               |
+| `GARMIN_API_URL`        | Optional. Where to find Garmin's Personal API, if it moves                           |
+| `MAP_STYLE_URL`         | Optional. The [MapLibre](https://maplibre.org) style for maps                        |
+| `PLACES_URL`            | Optional. The [Photon](https://github.com/komoot/photon) server that finds addresses |
+| `IMAGE_TAG`             | Optional. The image to run. Defaults to `main`                                       |
 
 ### Getting activities from Garmin
 
@@ -53,6 +54,12 @@ The site can go on a phone's home screen, and then opens like an app. On an iPho
 ### Maps
 
 Maps come from [OpenFreeMap](https://openfreemap.org) by default, which is free and needs no key. Each person's browser asks it for the area around the activity they're looking at, so it can tell roughly where that is. Set `MAP_STYLE_URL` to use another provider, or your own.
+
+### Finding addresses
+
+People can save where they live, in Settings. It's optional, only they see it in the app, and it's for planning routes.
+
+Searching for an address asks [komoot's Photon server](https://photon.komoot.io), which is free for occasional use. It gets what was typed and your server's address, and nothing about who asked. Clicking the map instead doesn't ask it anything. Set `PLACES_URL` to use your own Photon server.
 
 ### Backups
 

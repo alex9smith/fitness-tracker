@@ -14,7 +14,7 @@ test("an activity counts towards its goals", async ({ page, api }) => {
   await week.getByLabel("Rides").fill("2");
   await week.getByLabel("Distance").fill("30");
   await page.getByRole("button", { name: "Save goals" }).click();
-  await expect(page.getByRole("status")).toHaveText("Saved");
+  await expect(page.getByRole("status").getByText("Saved", { exact: true })).toBeVisible();
 
   await api.add({ local_start: londonTime(), distance: 20000 });
   await page.goto("/");
@@ -31,7 +31,7 @@ test("an activity counts towards its goals", async ({ page, api }) => {
   await page.goto("/goals");
   await week.getByLabel("Rides").fill("");
   await page.getByRole("button", { name: "Save goals" }).click();
-  await expect(page.getByRole("status")).toHaveText("Saved");
+  await expect(page.getByRole("status").getByText("Saved", { exact: true })).toBeVisible();
   await page.goto("/");
   await expect(page.getByText("✓ Goal met")).toHaveCount(1);
 });
@@ -40,13 +40,13 @@ test("goals in miles can be met exactly", async ({ page, api }) => {
   await page.goto("/settings");
   await page.getByLabel("Distances").selectOption("mi");
   await page.getByRole("button", { name: "Save preferences" }).click();
-  await expect(page.getByRole("status")).toHaveText("Saved");
+  await expect(page.getByRole("status").getByText("Saved", { exact: true })).toBeVisible();
 
   await page.goto("/goals");
   const year = page.getByRole("group", { name: "Each year" });
   await year.getByLabel("Distance").fill("1234.5");
   await page.getByRole("button", { name: "Save goals" }).click();
-  await expect(page.getByRole("status")).toHaveText("Saved");
+  await expect(page.getByRole("status").getByText("Saved", { exact: true })).toBeVisible();
   await page.reload();
   await expect(year.getByLabel("Distance")).toHaveValue("1234.5");
 
@@ -80,7 +80,7 @@ test("each sport has its own goals", async ({ page, api }) => {
   const week = page.getByRole("group", { name: "Each week" });
   await week.getByLabel("Runs").fill("2");
   await page.getByRole("button", { name: "Save goals" }).click();
-  await expect(page.getByRole("status")).toHaveText("Saved");
+  await expect(page.getByRole("status").getByText("Saved", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Cycling" }).click();
   await expect(week.getByLabel("Rides")).toHaveValue("");
 

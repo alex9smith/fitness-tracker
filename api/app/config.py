@@ -27,6 +27,9 @@ class Settings(BaseSettings):
 
     garmin_api_url: str = "https://personal.connectapi.garmin.com"
 
+    # Finds addresses. Any Photon server.
+    places_url: str = "https://photon.komoot.io"
+
     # Any MapLibre style.
     map_style_url: str = "https://tiles.openfreemap.org/styles/liberty"
 

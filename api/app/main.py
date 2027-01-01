@@ -25,6 +25,8 @@ from app.garmin.router import router as garmin_router
 from app.garmin.sync import Synchroniser
 from app.goals.router import router as goals_router
 from app.logging import configure_logging
+from app.outside import Service
+from app.places.router import router as places_router
 from app.protection import Protection
 from app.stats.router import router as stats_router
 from app.users.dependencies import current_user
@@ -84,6 +86,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         timedelta(minutes=settings.sync_interval_minutes),
         settings.garmin_api_url,
     )
+    app.state.photon = Service(settings.places_url, "The address search")
     app.state.cors_origins = settings.cors_origin_list
     app.state.authenticator = build_authenticator(settings)
 
@@ -110,6 +113,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(stats_router)
     api.include_router(bikes_router)
     api.include_router(export_router)
+    api.include_router(places_router)
     api.include_router(garmin_router)
     app.include_router(api)
 

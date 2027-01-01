@@ -12,6 +12,11 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   forbidOnly: Boolean(process.env.CI),
   reporter: "list",
+  webServer: {
+    command: "node fake-services.js",
+    url: "http://127.0.0.1:8099",
+    reuseExistingServer: true,
+  },
   use: {
     channel: "chrome",
     viewport: { width: 1400, height: 1000 },

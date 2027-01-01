@@ -44,6 +44,11 @@ class ApiClient {
     return this.#send("PATCH", "/me", changes);
   }
 
+  // Addresses and other places that match the text.
+  findPlaces(text) {
+    return this.#send("POST", "/places/search", { text });
+  }
+
   getConfig() {
     return this.#request("/config");
   }

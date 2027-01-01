@@ -9,9 +9,10 @@
 7. Can see the time in each heart rate zone
 8. Can see everywhere they've been on one map
 9. Can see how far each bike and its parts have gone, and what needs maintenance
-10. Can download all their data
-11. Can go on a phone's home screen and open like an app
-12. Several people can use one installation, and each only sees their own activities and goals
+10. Can save a home address, by searching for it or choosing it on a map
+11. Can download all their data
+12. Can go on a phone's home screen and open like an app
+13. Several people can use one installation, and each only sees their own activities and goals
 
 ### Future features
 

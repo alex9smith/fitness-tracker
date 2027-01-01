@@ -6,6 +6,15 @@ export { expect };
 
 const url = "/api/v1";
 
+// Stands in for the real map, so that the tests don't depend on another website.
+const style = {
+  version: 8,
+  sources: {},
+  layers: [
+    { id: "sea", type: "background", paint: { "background-color": "#cfe3ee" } },
+  ],
+};
+
 // The same test files as the API tests use.
 export function makeFit(daysAgo = 0, serial = 1, sport = "cycling") {
   return {
@@ -45,7 +54,7 @@ export const test = base.extend({
       };
       await json(
         await request.patch(`${url}/me`, {
-          data: { units: "km", timezone: "Europe/London", week_start: 0, max_heart_rate: null },
+          data: { units: "km", timezone: "Europe/London", week_start: 0, max_heart_rate: null, home: null },
         })
       );
       for (const period of ["week", "month", "year"]) {
@@ -69,6 +78,7 @@ export const test = base.extend({
 
   // Fails the test if the page has an error.
   page: async ({ page }, use) => {
+    await page.route("https://tiles.openfreemap.org/**", (route) => route.fulfill({ json: style }));
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("console", (message) => {

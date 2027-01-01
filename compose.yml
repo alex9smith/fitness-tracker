@@ -14,6 +14,7 @@ services:
       ACCESS_AUD: ${ACCESS_AUD:-}
       SYNC_INTERVAL_MINUTES: ${SYNC_INTERVAL_MINUTES:-}
       GARMIN_API_URL: ${GARMIN_API_URL:-}
+      PLACES_URL: ${PLACES_URL:-}
       MAP_STYLE_URL: ${MAP_STYLE_URL:-}
     healthcheck:
       # The image has no wget or curl.

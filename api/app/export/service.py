@@ -15,7 +15,9 @@ from app.activities.models import Activity, ActivityFile
 from app.bikes.service import get_bikes
 from app.goals.service import get_all_goals
 from app.imports.file import find_kind
+from app.places.schemas import Place
 from app.users.models import User
+from app.users.schemas import UserResponse
 
 ACTIVITY_COLUMNS = [
     "id",
@@ -40,7 +42,7 @@ ACTIVITY_COLUMNS = [
 ]
 README = """Your data from Fitness tracker.
 
-- activities.csv, goals.csv, bikes.csv and parts.csv open in any spreadsheet.
+- activities.csv, goals.csv, bikes.csv, parts.csv and settings.csv open in any spreadsheet.
 - activities has the original file of each activity that had one. Their names start with its date and end with its ID.
 
 Distances and climbing are in metres, times in seconds and speeds in metres per second.
@@ -81,6 +83,9 @@ async def write_export(session: AsyncSession, user: User, output: IO[bytes]) -> 
     bikes = (await get_bikes(session, user)).bikes
     bike_names = {bike.id: bike.name for bike in bikes}
     goals = await get_all_goals(session, user)
+    settings = UserResponse.model_validate(user).model_dump()
+    home = settings.pop("home") or {}
+    settings |= {f"home_{name}": home.get(name) for name in Place.model_fields}
     with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("README.txt", README)
         rows = (
@@ -88,6 +93,7 @@ async def write_export(session: AsyncSession, user: User, output: IO[bytes]) -> 
             for activity in activities
         )
         archive.writestr("activities.csv", make_csv([*ACTIVITY_COLUMNS, "bike"], rows))
+        archive.writestr("settings.csv", make_csv(list(settings), [settings.values()]))
         columns = ["sport", "period", "metric", "starts_on", "target"]
         archive.writestr("goals.csv", make_csv(columns, ([getattr(goal, name) for name in columns] for goal in goals)))
         columns = ["name", "distance_before", "distance", "rides"]
