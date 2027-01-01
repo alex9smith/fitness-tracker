@@ -1,16 +1,14 @@
 import { Link, useLoaderData } from "react-router";
 import { sports } from "../../services/sports";
-import { isDue } from "../Bikes/Bikes";
+import { findDue } from "../Equipment/Equipment";
 import GarminSync from "../GarminSync/GarminSync";
 import GoalProgress from "../GoalProgress/GoalProgress";
 import Icon from "../Icon/Icon";
 import ActivityList from "../Activities/ActivityList";
 
 function Home() {
-  const { goals, activities, garmin, bikes } = useLoaderData();
-  const due = bikes.flatMap((bike) =>
-    bike.parts.filter(isDue).map((part) => `${part.name} on ${bike.name}`)
-  );
+  const { goals, activities, garmin, equipment } = useLoaderData();
+  const due = findDue(equipment);
   const used = goals.filter((item) => item.is_used);
   const hasGoals = used.some(({ periods }) =>
     periods.some(
@@ -19,12 +17,18 @@ function Home() {
   );
   return (
     <div className="stack">
-      <h1>Home</h1>
+      <div className="row">
+        <h1 style={{ flex: 1 }}>Home</h1>
+        <Link to="/settings" className="button only-phone">
+          Settings
+        </Link>
+      </div>
       {garmin.connected && <GarminSync initial={garmin} />}
-      {due.length > 0 && (
+      {(due.parts.length > 0 || due.items.length > 0) && (
         <div className="notice-danger">
-          Due for maintenance: {due.join(", ")}.{" "}
-          <Link to="/bikes">See your bikes</Link>
+          {due.parts.length > 0 && `Due for maintenance: ${due.parts.join(", ")}. `}
+          {due.items.length > 0 && `Time to replace: ${due.items.join(", ")}. `}
+          <Link to="/equipment">See your equipment</Link>
         </div>
       )}
       {used.map(({ sport, periods }) => (

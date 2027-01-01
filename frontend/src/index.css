@@ -153,6 +153,12 @@ select.input {
   }
 }
 
+@media (min-width: 900px) {
+  .only-phone {
+    display: none;
+  }
+}
+
 h1 {
   margin: 0;
   font-size: 24px;
@@ -160,6 +166,10 @@ h1 {
 h2 {
   margin: 0;
   font-size: 18px;
+}
+h3 {
+  margin: 0;
+  font-size: 16px;
 }
 .muted {
   color: var(--muted);

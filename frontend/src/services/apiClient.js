@@ -153,36 +153,37 @@ class ApiClient {
     return this.#send("PUT", `/goals/${sport}/${period}/${metric}`, { target });
   }
 
-  getBikes() {
-    return this.#request("/bikes");
+  getEquipment() {
+    return this.#request("/equipment");
   }
 
-  addBike(bike) {
-    return this.#send("POST", "/bikes", bike);
+  addEquipment(item) {
+    return this.#send("POST", "/equipment", item);
   }
 
-  changeBike(id, changes) {
-    return this.#send("PATCH", `/bikes/${id}`, changes);
+  changeEquipment(id, changes) {
+    return this.#send("PATCH", `/equipment/${id}`, changes);
   }
 
-  deleteBike(id) {
-    return this.#request(`/bikes/${id}`, { method: "DELETE" });
+  deleteEquipment(id) {
+    return this.#request(`/equipment/${id}`, { method: "DELETE" });
   }
 
-  addRidesToBike(id) {
-    return this.#request(`/bikes/${id}/rides`, { method: "POST" });
+  // Only those from that day on, or all of them without one.
+  addActivitiesToEquipment(id, since) {
+    return this.#send("POST", `/equipment/${id}/activities`, { since });
   }
 
-  addPart(bikeId, part) {
-    return this.#send("POST", `/bikes/${bikeId}/parts`, part);
+  addPart(equipmentId, part) {
+    return this.#send("POST", `/equipment/${equipmentId}/parts`, part);
   }
 
   changePart(id, changes) {
-    return this.#send("PATCH", `/bikes/parts/${id}`, changes);
+    return this.#send("PATCH", `/equipment/parts/${id}`, changes);
   }
 
   deletePart(id) {
-    return this.#request(`/bikes/parts/${id}`, { method: "DELETE" });
+    return this.#request(`/equipment/parts/${id}`, { method: "DELETE" });
   }
 
   getGarmin() {

@@ -31,13 +31,21 @@ function ActivityForm({
   activity,
   defaultSport,
   defaultRoute,
-  bikes = [],
+  equipment = [],
   routes = [],
   isManual = true,
 }) {
   const { units, timezone } = useUser();
   const start = activity ?? defaultRoute;
   const [sport, setSport] = useState(start?.sport ?? defaultSport);
+
+  // What this sport can use. Retired ones only show if the activity already has them.
+  const kind = sports[sport].equipment;
+  const choices = equipment.filter(
+    (item) =>
+      item.kind === kind &&
+      (!item.is_retired || item.id === activity?.equipment_id)
+  );
 
   // Fills in what the route says. All of it can still be changed.
   function onRoute(e) {
@@ -183,16 +191,16 @@ function ActivityForm({
         <input name="indoor" type="checkbox" defaultChecked={activity?.indoor} />
         Indoor, such as on an exercise bike or a treadmill
       </label>
-      {bikes.length > 0 && sports[sport].usesBike && (
-        <label className="field">
-          Bike
+      {choices.length > 0 && (
+        <label key={kind} className="field">
+          {kind === "bike" ? "Bike" : "Shoes"}
           <select
-            name="bike_id"
+            name="equipment_id"
             className="input"
-            defaultValue={activity?.bike_id ?? ""}
+            defaultValue={activity?.equipment_id ?? ""}
           >
             <option value="">None</option>
-            {bikes.map(({ id, name }) => (
+            {choices.map(({ id, name }) => (
               <option key={id} value={id}>
                 {name}
               </option>
@@ -240,8 +248,8 @@ export function readForm(element, units, isManual = true) {
     notes: form.get("notes"),
     indoor: form.has("indoor"),
   };
-  if (form.has("bike_id")) {
-    activity.bike_id = form.get("bike_id") || null;
+  if (form.has("equipment_id")) {
+    activity.equipment_id = form.get("equipment_id") || null;
   }
   if (form.has("route_id")) {
     activity.route_id = form.get("route_id") || null;

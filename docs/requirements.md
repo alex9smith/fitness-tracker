@@ -8,7 +8,7 @@
 6. Can see totals, records and streaks for each sport
 7. Can see the time in each heart rate zone
 8. Can see everywhere they've been on one map
-9. Can see how far each bike and its parts have gone, and what needs maintenance
+9. Can see how far each bike, its parts and each pair of running shoes have gone, and what needs maintenance or replacing
 10. Can save a home address, by searching for it or choosing it on a map
 11. Can plan a route by choosing points on a map, see its distance and elevation, save it, and download it as GPX
 12. Can download all their data
@@ -18,7 +18,6 @@
 ### Future features
 
 - More sports
-- Distance for running shoes, like for bikes
 - Import from exercise bikes
 - Opt-in sharing, hiding the start and end of routes
 - Push notifications for a met goal, maintenance, or an expiring Garmin key

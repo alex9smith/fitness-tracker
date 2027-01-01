@@ -11,7 +11,7 @@ Everything is an activity, in one table, with the name of its sport. `api/app/sp
 Other code asks those lists instead of checking for a sport by name.
 
 - Goals, stats and streaks are for one sport at a time. The timeline and heatmap can show them all.
-- Only some sports use a bike.
+- Each sport says what wears out while doing it, such as a bike or shoes. Treadmill runs count for shoes, but indoor rides don't count for a bike, because they're often on one that stays there.
 - The database accepts any sport, so adding one needs no migration. The API only accepts those in the list.
 - The import from Garmin remembers how far it got for each sport. A sport it has no place for starts from the beginning, so a new one gets its history too.
 

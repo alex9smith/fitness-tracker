@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.activities.models import Activity, ActivityFile, ActivityStreams
 from app.activities.service import default_name, find_overlap
-from app.bikes import service as bikes
+from app.equipment import service as equipment
 from app.imports.file import find_kind, parse_file, unzip
 from app.imports.parsed import MAX_FILE_SIZE, UNREADABLE, ImportFailed, ParsedActivity
 from app.users.models import User
@@ -64,7 +64,7 @@ async def save_activity(
             local_start=local_start,
             user_id=user.id,
             source=source,
-            bike_id=await bikes.find_default(session, user, parsed.sport, parsed.indoor),
+            equipment_id=await equipment.find_default(session, user, parsed.sport, parsed.indoor),
             garmin_id=garmin_id,
             name=name or default_name(local_start, parsed.sport, parsed.indoor),
         )

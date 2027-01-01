@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
 from app.activities.models import Activity, ActivityFile
-from app.bikes.service import get_bikes
+from app.equipment.service import get_equipment
 from app.goals.service import get_all_goals
 from app.imports.file import find_kind
 from app.places.schemas import Place
@@ -46,7 +46,7 @@ ACTIVITY_COLUMNS = [
 ]
 README = """Your data from Fitness tracker.
 
-- activities.csv, goals.csv, bikes.csv, parts.csv, routes.csv and settings.csv open in any spreadsheet.
+- activities.csv, goals.csv, equipment.csv, parts.csv, routes.csv and settings.csv open in any spreadsheet.
 - routes has each planned route as a GPX file. Their names are the IDs in routes.csv.
 - activities has the original file of each activity that had one. Their names start with its date and end with its ID.
 
@@ -85,8 +85,8 @@ async def write_export(session: AsyncSession, user: User, output: IO[bytes]) -> 
     activities = (
         await session.scalars(select(Activity).where(Activity.user_id == user.id).order_by(Activity.local_start))
     ).all()
-    bikes = (await get_bikes(session, user)).bikes
-    bike_names = {bike.id: bike.name for bike in bikes}
+    equipment = (await get_equipment(session, user)).equipment
+    equipment_names = {item.id: item.name for item in equipment}
     goals = await get_all_goals(session, user)
     settings = UserResponse.model_validate(user).model_dump()
     home = settings.pop("home") or {}
@@ -95,18 +95,19 @@ async def write_export(session: AsyncSession, user: User, output: IO[bytes]) -> 
     with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("README.txt", README)
         rows = (
-            [*(getattr(activity, name) for name in ACTIVITY_COLUMNS), bike_names.get(activity.bike_id)]
+            [*(getattr(activity, name) for name in ACTIVITY_COLUMNS), equipment_names.get(activity.equipment_id)]
             for activity in activities
         )
-        archive.writestr("activities.csv", make_csv([*ACTIVITY_COLUMNS, "bike"], rows))
+        archive.writestr("activities.csv", make_csv([*ACTIVITY_COLUMNS, "equipment"], rows))
         archive.writestr("settings.csv", make_csv(list(settings), [settings.values()]))
         columns = ["sport", "period", "metric", "starts_on", "target"]
         archive.writestr("goals.csv", make_csv(columns, ([getattr(goal, name) for name in columns] for goal in goals)))
-        columns = ["name", "distance_before", "distance", "rides"]
-        archive.writestr("bikes.csv", make_csv(columns, ([getattr(bike, name) for name in columns] for bike in bikes)))
+        columns = ["kind", "name", "distance_before", "distance", "replace_after", "activities", "is_retired"]
+        rows = ([getattr(item, name) for name in columns] for item in equipment)
+        archive.writestr("equipment.csv", make_csv(columns, rows))
         columns = ["name", "since", "every", "distance"]
-        parts = ([bike.name, *(getattr(part, name) for name in columns)] for bike in bikes for part in bike.parts)
-        archive.writestr("parts.csv", make_csv(["bike", *columns], parts))
+        parts = ([item.name, *(getattr(part, name) for name in columns)] for item in equipment for part in item.parts)
+        archive.writestr("parts.csv", make_csv(["equipment", *columns], parts))
 
         columns = ["id", "name", "sport", "distance", "ascent", "descent"]
         archive.writestr(

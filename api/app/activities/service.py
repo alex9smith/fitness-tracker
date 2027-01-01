@@ -22,7 +22,7 @@ from app.activities.schemas import (
     SportTotal,
 )
 from app.activities.zones import find_zones
-from app.bikes import service as bikes
+from app.equipment import service as equipment
 from app.garmin.models import SkippedGarminActivity
 from app.path import decode, encode, simplify
 from app.routes import service as routes
@@ -170,7 +170,7 @@ async def add_manual_activity(session: AsyncSession, user: User, new: NewActivit
         **values,
         user_id=user.id,
         source="manual",
-        bike_id=await bikes.find_default(session, user, new.sport, new.indoor),
+        equipment_id=await equipment.find_default(session, user, new.sport, new.indoor),
         name=new.name or default_name(new.local_start, new.sport, new.indoor),
         started_at=started_at,
         duration=new.moving_time,
@@ -183,18 +183,18 @@ async def add_manual_activity(session: AsyncSession, user: User, new: NewActivit
 
 
 async def change_activity(session: AsyncSession, user: User, activity: Activity, changes: ActivityChanges) -> Activity:
-    if changes.bike_id:
-        # Makes sure that it's the user's own.
-        await bikes.get_bike(session, user, changes.bike_id)
     old_start = activity.local_start
     values = changes.model_dump(exclude_unset=True)
+    if equipment_id := values.get("equipment_id", activity.equipment_id):
+        # This also makes sure that it's the user's own.
+        item = await equipment.get_item(session, user, equipment_id)
+        if item.kind != SPORTS[values.get("sport", activity.sport)].equipment:
+            values["equipment_id"] = None
     # Only when it's different, because the route may have changed since.
     if "route_id" in values and values.pop("route_id") != activity.route_id:
         await follow_route(session, user, activity, changes.route_id)
     for name, value in values.items():
         setattr(activity, name, value)
-    if not SPORTS[activity.sport].uses_bike:
-        activity.bike_id = None
     if isinstance(changes, ManualActivityChanges):
         # Only when it's different, because the user may have changed timezone since they added the activity.
         if activity.local_start != old_start:

@@ -44,7 +44,7 @@ class ActivitySummary(BaseModel):
 
 
 class ActivityDetails(ActivitySummary):
-    bike_id: uuid.UUID | None
+    equipment_id: uuid.UUID | None
     route_id: uuid.UUID | None
     notes: str
     max_speed: float | None
@@ -140,7 +140,7 @@ class ActivityChanges(BaseModel):
     name: Name = ""
     notes: Notes = ""
     indoor: bool = False
-    bike_id: uuid.UUID | None = None
+    equipment_id: uuid.UUID | None = None
 
 
 class ManualActivityChanges(ActivityChanges):

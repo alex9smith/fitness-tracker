@@ -113,7 +113,7 @@ function Settings() {
       <section className="panel stack">
         <h2>Your data</h2>
         <span>
-          A ZIP file with your activities, goals, bikes and settings as spreadsheets, and the
+          A ZIP file with your activities, goals, equipment and settings as spreadsheets, and the
           original file of each activity.
         </span>
         <div>
