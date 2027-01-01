@@ -18,8 +18,8 @@ function TopNav() {
     <>
       <header className="topnav">
         <span className="topnav-brand">
-          <Icon name="bike" size={26} />
-          Cycling tracker
+          <Icon name="activity" size={26} />
+          Fitness tracker
         </span>
         <nav aria-label="Main">
           {pages.map(({ to, label }) => (

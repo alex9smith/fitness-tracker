@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Cycling tracker",
-  "short_name": "Cycling",
-  "description": "Track cycling rides and goals",
+  "name": "Fitness tracker",
+  "short_name": "Fitness",
+  "description": "Track rides, runs and goals",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

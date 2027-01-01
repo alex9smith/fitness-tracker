@@ -1,13 +1,13 @@
 # Production. See README.md for the settings. For local development, add compose.dev.yml.
 services:
   web:
-    image: ghcr.io/alex9smith/cycling-tracker:${IMAGE_TAG:-main}
+    image: ghcr.io/alex9smith/fitness-tracker:${IMAGE_TAG:-main}
     restart: unless-stopped
     depends_on:
       postgres:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql+psycopg://cycling:${DB_PASSWORD:?}@postgres:5432/cycling
+      DATABASE_URL: postgresql+psycopg://fitness:${DB_PASSWORD:?}@postgres:5432/fitness
       SECRET_KEY: ${SECRET_KEY:?}
       # The app won't start without these two, or DEV_USER_EMAIL in development.
       ACCESS_TEAM_DOMAIN: ${ACCESS_TEAM_DOMAIN:-}
@@ -29,14 +29,14 @@ services:
     pull_policy: missing
     restart: unless-stopped
     environment:
-      POSTGRES_USER: cycling
+      POSTGRES_USER: fitness
       POSTGRES_PASSWORD: ${DB_PASSWORD:?}
-      POSTGRES_DB: cycling
+      POSTGRES_DB: fitness
     volumes:
       - ${DATA_DIR:?}/postgres:/var/lib/postgresql
     healthcheck:
       # Over TCP, because the temporary server that sets up a new database only listens on a socket.
-      test: ["CMD", "pg_isready", "-q", "-h", "127.0.0.1", "-U", "cycling"]
+      test: ["CMD", "pg_isready", "-q", "-h", "127.0.0.1", "-U", "fitness"]
       interval: 10s
       timeout: 5s
       retries: 5

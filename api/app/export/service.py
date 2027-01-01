@@ -37,7 +37,7 @@ RIDE_COLUMNS = [
     "average_power",
     "calories",
 ]
-README = """Your data from Cycling tracker.
+README = """Your data from Fitness tracker.
 
 - rides.csv, goals.csv, bikes.csv and parts.csv open in any spreadsheet.
 - rides has the original file of each ride that had one. Their names start with the ride's date and end with its ID.

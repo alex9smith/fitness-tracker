@@ -196,7 +196,7 @@ wheels = [
 ]
 
 [[package]]
-name = "cycling-tracker"
+name = "fitness-tracker"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

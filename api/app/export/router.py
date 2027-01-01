@@ -15,7 +15,7 @@ CHUNK = 1024 * 1024
 @router.get("")
 async def export(session: SessionDep, user: UserDep) -> StreamingResponse:
     """All of the user's data, in a ZIP file."""
-    name = f"cycling-{today(user)}.zip"
+    name = f"fitness-{today(user)}.zip"
     file = await service.make_export(session, user)
     return StreamingResponse(
         iter(lambda: file.read(CHUNK), b""),

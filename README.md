@@ -1,6 +1,6 @@
-# Cycling tracker
+# Fitness tracker
 
-A self-hosted website for tracking cycling. It's made for a few people who share one installation, and each person only sees their own rides.
+A self-hosted website for tracking exercise. It's made for a few people who share one installation, and each person only sees their own rides.
 
 One container runs a FastAPI application, which serves the API and a React / Vite single page application. Postgres stores the data.
 It's designed to run behind [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/access-controls/), which decides who can use it.
@@ -59,7 +59,7 @@ Maps come from [OpenFreeMap](https://openfreemap.org) by default, which is free 
 Everything is in the database, including the original ride files:
 
 ```bash
-docker compose exec -T postgres pg_dump -U cycling -Fc cycling > cycling.dump
+docker compose exec -T postgres pg_dump -U fitness -Fc fitness > fitness.dump
 ```
 
 Keep `SECRET_KEY` somewhere safe too, but not with the backups. Without it, a restored database still has every ride, but people have to add their Garmin keys again.
@@ -81,7 +81,7 @@ You need Docker, [uv](https://docs.astral.sh/uv/) and the Node version in `.nvmr
 To run everything as it runs on a server, at http://localhost:8080:
 
 ```bash
-export DB_PASSWORD=cycling DATA_DIR=/unused SECRET_KEY=development-only-secret-key-0000000
+export DB_PASSWORD=fitness DATA_DIR=/unused SECRET_KEY=development-only-secret-key-0000000
 docker compose -f compose.yml -f compose.dev.yml up --build
 ```
 
@@ -97,7 +97,7 @@ npm start
 
 ### Tests
 
-The API tests use a real Postgres. By default that's the one from the command above, in a separate `cycling_test` database. Set `TEST_DATABASE_URL` to use another.
+The API tests use a real Postgres. By default that's the one from the command above, in a separate `fitness_test` database. Set `TEST_DATABASE_URL` to use another.
 
 ```bash
 cd api
@@ -121,10 +121,10 @@ Change the models, then create a migration and check what it does:
 
 ```bash
 cd api
-export DATABASE_URL=postgresql+psycopg://cycling:cycling@localhost:5434/cycling SECRET_KEY=development-only-secret-key-0000000
+export DATABASE_URL=postgresql+psycopg://fitness:fitness@localhost:5434/fitness SECRET_KEY=development-only-secret-key-0000000
 uv run alembic revision --autogenerate --rev-id 0002 -m "Describe the change"
 ```
 
 ### Publishing
 
-A push to `main` runs the tests, then publishes `ghcr.io/alex9smith/cycling-tracker` with the tags `main` and `sha-<commit>`.
+A push to `main` runs the tests, then publishes `ghcr.io/alex9smith/fitness-tracker` with the tags `main` and `sha-<commit>`.

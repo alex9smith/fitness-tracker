@@ -1,4 +1,5 @@
 const paths = {
+  activity: "M2 12h5l3-8 4 16 3-8h5",
   add: "M12 5v14M5 12h14",
   bike: "M2 16a4 4 0 1 0 8 0a4 4 0 1 0-8 0M14 16a4 4 0 1 0 8 0a4 4 0 1 0-8 0M6 16l4-8h5l3 8M10 8l4 8h-8M15 8l-1-3h3M8.5 5.5h3",
   chart: "M4 20h16M7 16v-5M12 16V5M17 16V9",

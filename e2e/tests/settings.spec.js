@@ -21,7 +21,7 @@ test("download everything", async ({ page, api }) => {
   await page.goto("/settings");
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: "Download everything" }).click();
-  expect((await download).suggestedFilename()).toMatch(/^cycling-.*\.zip$/);
+  expect((await download).suggestedFilename()).toMatch(/^fitness-.*\.zip$/);
   expect(await (await download).failure()).toBeNull();
 });
 

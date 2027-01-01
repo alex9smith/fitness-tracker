@@ -17,7 +17,7 @@ from app.main import create_app
 
 USER = "rider@example.com"
 
-DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "postgresql+psycopg://cycling:cycling@localhost:5434/cycling_test")
+DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "postgresql+psycopg://fitness:fitness@localhost:5434/fitness_test")
 
 
 def make_settings(**values) -> Settings:

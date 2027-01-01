@@ -70,7 +70,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await engine.dispose()
 
     app = FastAPI(
-        title="Cycling tracker",
+        title="Fitness tracker",
         lifespan=lifespan,
         # The docs page runs scripts from another website, which could act as the user who opens it.
         docs_url="/api/docs" if settings.dev_user_email else None,
