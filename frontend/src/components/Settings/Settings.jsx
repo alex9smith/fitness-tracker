@@ -105,6 +105,18 @@ function Settings() {
           <span role="status">{status.message}</span>
         </div>
       </form>
+      <section className="panel stack">
+        <h2>Your data</h2>
+        <span>
+          A ZIP file with your rides, goals and bikes as spreadsheets, and the
+          original file of each ride.
+        </span>
+        <div>
+          <a href={apiClient.getExportUrl()} className="button" download>
+            Download everything
+          </a>
+        </div>
+      </section>
     </div>
   );
 }

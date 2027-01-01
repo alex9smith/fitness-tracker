@@ -17,6 +17,7 @@ from app.bikes.router import router as bikes_router
 from app.bikes.service import BikeNotFound
 from app.config import Settings, get_settings
 from app.db import SessionDep, build_engine, build_sessionmaker
+from app.export.router import router as export_router
 from app.garmin.keys import KeyBox
 from app.garmin.router import router as garmin_router
 from app.garmin.sync import Synchroniser
@@ -108,6 +109,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(goals_router)
     api.include_router(stats_router)
     api.include_router(bikes_router)
+    api.include_router(export_router)
     api.include_router(garmin_router)
     app.include_router(api)
 

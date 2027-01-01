@@ -9,13 +9,13 @@
 7. Can see the time in each heart rate zone
 8. Can see everywhere they've ridden on one map
 9. Can see how far each bike and its parts have gone, and what needs maintenance
-10. Several people can use one installation, and each only sees their own rides and goals
+10. Can download all their data
+11. Several people can use one installation, and each only sees their own rides and goals
 
 ### Future features
 
 - Import from exercise bikes
 - Opt-in sharing, hiding the start and end of routes
-- A full export
 - Notifications for a met goal or an expiring Garmin key
 - An installable phone app
 - Weather

@@ -16,6 +16,15 @@ test("settings are saved", async ({ page }) => {
   }
 });
 
+test("download everything", async ({ page, api }) => {
+  await api.add({ local_start: "2026-06-10T10:00:00" });
+  await page.goto("/settings");
+  const download = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Download everything" }).click();
+  expect((await download).suggestedFilename()).toMatch(/^cycling-.*\.zip$/);
+  expect(await (await download).failure()).toBeNull();
+});
+
 test("the timezone comes from the browser on the first visit", async ({ page }) => {
   let saved;
   await page.route("**/api/v1/me", async (route) => {

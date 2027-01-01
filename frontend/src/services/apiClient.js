@@ -83,6 +83,10 @@ class ApiClient {
     return `${this.baseUrl}${this.prefix}/rides/${id}/file`;
   }
 
+  getExportUrl() {
+    return `${this.baseUrl}${this.prefix}/export`;
+  }
+
   addRide(ride) {
     return this.#send("POST", "/rides", ride);
   }
