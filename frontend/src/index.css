@@ -177,3 +177,12 @@ h2 {
   width: 100%;
   max-width: 560px;
 }
+/* Only for screen readers. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

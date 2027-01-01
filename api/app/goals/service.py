@@ -1,13 +1,15 @@
 """Every read and write of goals goes through here."""
 
+from collections import defaultdict
 from datetime import date, timedelta
+from itertools import groupby, takewhile
 
-from sqlalchemy import Date, cast, delete, func, select
+from sqlalchemy import Date, Row, cast, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.goals.models import Goal
-from app.goals.schemas import Metric, Period, PeriodGoals, Progress
+from app.goals.schemas import GoalStreak, Metric, Period, PeriodGoals, Progress
 from app.rides.models import Ride
 from app.users.models import User
 from app.users.service import today
@@ -30,6 +32,72 @@ def find_last_day(period: Period, first_day: date) -> date:
     return find_first_day(period, later, 0) - ONE_DAY
 
 
+async def get_day_totals(session: AsyncSession, user: User, since: date | None = None) -> list[Row]:
+    """The number of rides and the distance, for each day that has any."""
+    day = cast(Ride.local_start, Date)
+    query = select(day, func.count(), func.coalesce(func.sum(Ride.distance), 0)).where(Ride.user_id == user.id)
+    if since:
+        query = query.where(Ride.local_start >= since)
+    return (await session.execute(query.group_by(day))).all()
+
+
+async def get_all_goals(session: AsyncSession, user: User) -> list[Goal]:
+    return (await session.scalars(select(Goal).where(Goal.user_id == user.id).order_by(Goal.starts_on))).all()
+
+
+def find_target(goals: list[Goal], period: Period, metric: Metric, last_day: date) -> float | None:
+    """The goal for the period that ends on this day."""
+    targets = [
+        goal.target for goal in goals if (goal.period, goal.metric) == (period, metric) and goal.starts_on <= last_day
+    ]
+    return targets[-1] if targets else None
+
+
+def is_met(value: float, target: float) -> bool:
+    """Distances within a metre of the goal meet it, because miles don't convert exactly. The frontend does the same."""
+    return value >= target - (1 if target > 1000 else 0)
+
+
+async def get_goal_streaks(session: AsyncSession, user: User) -> list[GoalStreak]:
+    """For each goal that the user has now."""
+    goals = await get_all_goals(session, user)
+    if not goals:
+        return []
+    # A year before is enough for the start of any period that the first goal began in.
+    days = await get_day_totals(session, user, goals[0].starts_on - timedelta(days=366))
+    return [
+        streak
+        for period in PAST_PERIODS
+        for metric in ("rides", "distance")
+        if (streak := find_streak(goals, days, period, metric, user))
+    ]
+
+
+def find_streak(goals: list[Goal], days: list[Row], period: Period, metric: Metric, user: User) -> GoalStreak | None:
+    first_day = find_first_day(period, today(user), user.week_start)
+    last_day = find_last_day(period, first_day)
+    if find_target(goals, period, metric, last_day) is None:
+        return None
+
+    done: dict[date, float] = defaultdict(float)
+    for day, rides, distance in days:
+        done[find_first_day(period, day, user.week_start)] += rides if metric == "rides" else distance
+
+    # Newest first. A period without a goal ends a streak too.
+    began = min(goal.starts_on for goal in goals if (goal.period, goal.metric) == (period, metric))
+    met = []
+    while last_day >= began:
+        target = find_target(goals, period, metric, last_day)
+        met.append(target is not None and is_met(done[first_day], target))
+        last_day = first_day - ONE_DAY
+        first_day = find_first_day(period, last_day, user.week_start)
+
+    runs = [len(list(run)) for was_met, run in groupby(met) if was_met]
+    # There is still time to meet the current one.
+    current = len(list(takewhile(bool, met if met[0] else met[1:])))
+    return GoalStreak(period=period, metric=metric, current=current, longest=max(runs, default=0))
+
+
 async def get_goals(session: AsyncSession, user: User) -> list[PeriodGoals]:
     now = today(user)
     periods: dict[Period, list[tuple[date, date]]] = {}
@@ -42,22 +110,8 @@ async def get_goals(session: AsyncSession, user: User) -> list[PeriodGoals]:
             periods[period].append((first_day, last_day))
 
     oldest = min(dates[-1][0] for dates in periods.values())
-    day = cast(Ride.local_start, Date)
-    rows = await session.execute(
-        select(day, func.count(), func.coalesce(func.sum(Ride.distance), 0))
-        .where(Ride.user_id == user.id, Ride.local_start >= oldest)
-        .group_by(day)
-    )
-    days = rows.all()
-    goals = (await session.scalars(select(Goal).where(Goal.user_id == user.id).order_by(Goal.starts_on))).all()
-
-    def find_target(period: Period, metric: Metric, last_day: date) -> float | None:
-        targets = [
-            goal.target
-            for goal in goals
-            if goal.period == period and goal.metric == metric and goal.starts_on <= last_day
-        ]
-        return targets[-1] if targets else None
+    days = await get_day_totals(session, user, oldest)
+    goals = await get_all_goals(session, user)
 
     def find_progress(period: Period, first_day: date, last_day: date) -> Progress:
         inside = [(rides, distance) for day, rides, distance in days if first_day <= day <= last_day]
@@ -65,9 +119,9 @@ async def get_goals(session: AsyncSession, user: User) -> list[PeriodGoals]:
             first_day=first_day,
             last_day=last_day,
             rides=sum(rides for rides, _ in inside),
-            rides_target=find_target(period, "rides", last_day),
+            rides_target=find_target(goals, period, "rides", last_day),
             distance=sum(distance for _, distance in inside),
-            distance_target=find_target(period, "distance", last_day),
+            distance_target=find_target(goals, period, "distance", last_day),
         )
 
     result = []

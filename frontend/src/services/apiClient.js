@@ -91,6 +91,10 @@ class ApiClient {
     return this.#request(`/rides/${id}`, { method: "DELETE" });
   }
 
+  getStats() {
+    return this.#request("/stats");
+  }
+
   getGoals() {
     return this.#request("/goals");
   }

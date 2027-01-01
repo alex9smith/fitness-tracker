@@ -28,6 +28,15 @@ class PeriodGoals(BaseModel):
     past: list[Progress]
 
 
+class GoalStreak(BaseModel):
+    """How many periods in a row met the goal they had."""
+
+    period: Period
+    metric: Metric
+    current: int
+    longest: int
+
+
 class GoalChange(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

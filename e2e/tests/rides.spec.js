@@ -108,7 +108,7 @@ test("the timeline has months, a filter and more pages", async ({ page, api }) =
 test("fits on a phone", async ({ page, api }) => {
   await page.setViewportSize({ width: 375, height: 700 });
   const { id } = await api.upload(makeFit());
-  for (const path of ["/", "/rides", `/rides/${id}`, "/goals", "/add", "/settings"]) {
+  for (const path of ["/", "/rides", `/rides/${id}`, "/goals", "/stats", "/add", "/settings"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.waitForLoadState("networkidle");

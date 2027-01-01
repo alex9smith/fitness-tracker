@@ -8,6 +8,7 @@ const pages = [
   { to: "/", label: "Home", icon: "home" },
   { to: "/rides", label: "Rides", icon: "list" },
   { to: "/goals", label: "Goals", icon: "target" },
+  { to: "/stats", label: "Stats", icon: "chart" },
   { to: "/add", label: "Add ride", icon: "add" },
   { to: "/settings", label: "Settings", icon: "settings" },
 ];

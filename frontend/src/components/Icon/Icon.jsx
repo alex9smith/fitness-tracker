@@ -1,6 +1,7 @@
 const paths = {
   add: "M12 5v14M5 12h14",
   bike: "M2 16a4 4 0 1 0 8 0a4 4 0 1 0-8 0M14 16a4 4 0 1 0 8 0a4 4 0 1 0-8 0M6 16l4-8h5l3 8M10 8l4 8h-8M15 8l-1-3h3M8.5 5.5h3",
+  chart: "M4 20h16M7 16v-5M12 16V5M17 16V9",
   close: "M6 6l12 12M18 6L6 18",
   home: "M4 11l8-7 8 7v9h-5v-6H9v6H4z",
   list: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",

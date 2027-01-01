@@ -1,0 +1,99 @@
+.stats-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 16px;
+}
+.stats-list {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stats-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.stats-list strong {
+  flex: none;
+}
+
+.month-bars {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  margin: 0;
+  /* Room for the value above the tallest bar. */
+  padding: 24px 0 0;
+  list-style: none;
+  text-align: center;
+}
+.month-bar-space {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 160px;
+  border-bottom: 1px solid var(--line);
+}
+.month-bar {
+  position: relative;
+  width: min(70%, 36px);
+  border-radius: 4px 4px 0 0;
+  background: var(--accent);
+}
+.month-bars li:is(:hover, :focus) .month-bar {
+  background: var(--accent-dark);
+}
+.month-bar-value {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  visibility: hidden;
+  transform: translateX(-50%);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.month-bars li:is(:hover, :focus) .month-bar-value {
+  visibility: visible;
+}
+/* Keeps the values at the ends inside the panel. */
+.month-bars li:first-child .month-bar-value {
+  left: 0;
+  transform: none;
+}
+.month-bars li:last-child .month-bar-value {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+.stats-years {
+  overflow-x: auto;
+}
+.stats-years table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.stats-years caption {
+  padding-bottom: 8px;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: left;
+}
+.stats-years :is(th, td) {
+  padding: 8px 12px 8px 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+.stats-years thead th {
+  border: 0;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+.stats-years tfoot {
+  font-weight: 600;
+}

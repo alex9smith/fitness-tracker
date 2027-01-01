@@ -23,6 +23,7 @@ from app.logging import configure_logging
 from app.protection import Protection
 from app.rides.router import router as rides_router
 from app.rides.service import RideNotFound
+from app.stats.router import router as stats_router
 from app.users.dependencies import current_user
 from app.users.router import router as users_router
 
@@ -102,6 +103,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(users_router)
     api.include_router(rides_router)
     api.include_router(goals_router)
+    api.include_router(stats_router)
     api.include_router(garmin_router)
     app.include_router(api)
 
