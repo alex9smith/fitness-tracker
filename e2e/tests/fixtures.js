@@ -19,7 +19,7 @@ export function makeFit(daysAgo = 0, serial = 1) {
 }
 
 export const test = base.extend({
-  // Starts each test with no rides.
+  // Starts each test with no rides or goals.
   api: [
     async ({ request }, use) => {
       const json = async (response) => {
@@ -34,6 +34,8 @@ export const test = base.extend({
               data: { moving_time: 3600, allow_overlap: true, ...data },
             })
           ),
+        setGoal: async (period, metric, target) =>
+          json(await request.put(`${url}/goals/${period}/${metric}`, { data: { target } })),
         upload: async (file) =>
           json(await request.post(`${url}/rides/upload`, { multipart: { file } })),
       };
@@ -42,6 +44,11 @@ export const test = base.extend({
           data: { units: "km", timezone: "Europe/London", week_start: 0 },
         })
       );
+      for (const period of ["week", "month", "year"]) {
+        for (const metric of ["rides", "distance"]) {
+          await api.setGoal(period, metric, null);
+        }
+      }
       for (let rides; (rides = await api.rides()).length; ) {
         for (const { id } of rides) {
           await json(await request.delete(`${url}/rides/${id}`));

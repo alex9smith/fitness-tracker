@@ -6,7 +6,10 @@ import "@fontsource-variable/figtree";
 import "./index.css";
 
 import AddRide from "./components/AddRide/AddRide";
+import Goals from "./components/Goals/Goals";
+import goalsLoader from "./components/Goals/loader";
 import Home from "./components/Home/Home";
+import homeLoader from "./components/Home/loader";
 import Layout from "./components/Layout/Layout";
 import layoutLoader from "./components/Layout/loader";
 import LoadError from "./components/LoadError/LoadError";
@@ -28,9 +31,10 @@ const router = createBrowserRouter([
         element: <Layout />,
         loader: layoutLoader,
         children: [
-          { path: "/", element: <Home /> },
+          { path: "/", element: <Home />, loader: homeLoader },
           { path: "rides", element: <Rides />, loader: ridesLoader },
           { path: "rides/:rideId", element: <Ride />, loader: rideLoader },
+          { path: "goals", element: <Goals />, loader: goalsLoader },
           { path: "add", element: <AddRide /> },
           { path: "settings", element: <Settings /> },
         ],

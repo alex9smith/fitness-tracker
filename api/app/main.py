@@ -12,6 +12,7 @@ from app import frontend
 from app.auth import build_authenticator, check_origin
 from app.config import Settings, get_settings
 from app.db import SessionDep, build_engine, build_sessionmaker
+from app.goals.router import router as goals_router
 from app.logging import configure_logging
 from app.rides.router import router as rides_router
 from app.rides.service import RideNotFound
@@ -63,7 +64,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.add_middleware(
             CORSMiddleware,
             allow_origins=settings.cors_origin_list,
-            allow_methods=["GET", "POST", "PATCH", "DELETE"],
+            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
             allow_headers=["Accept", "Content-Type", "X-Requested-With"],
         )
 
@@ -75,6 +76,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.add_api_route("/config", config, methods=["GET"])
     api.include_router(users_router)
     api.include_router(rides_router)
+    api.include_router(goals_router)
     app.include_router(api)
 
     if settings.frontend_dir:

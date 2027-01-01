@@ -1,0 +1,35 @@
+from datetime import date
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+Period = Literal["week", "month", "year"]
+Metric = Literal["rides", "distance"]
+
+
+class Progress(BaseModel):
+    """What was done in one week, month or year. A target is null if there was no goal."""
+
+    first_day: date
+    last_day: date
+    rides: int
+    rides_target: float | None
+    # In metres.
+    distance: float
+    distance_target: float | None
+
+
+class PeriodGoals(BaseModel):
+    period: Period
+    current: Progress
+    # Including today.
+    days_left: int
+    # Newest first.
+    past: list[Progress]
+
+
+class GoalChange(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # A number of rides, or metres. Null removes the goal.
+    target: Annotated[float, Field(gt=0, le=1_000_000_000, allow_inf_nan=False)] | None

@@ -1,0 +1,64 @@
+import { expect, test } from "./fixtures.js";
+
+// Today and a year ago, as the clock shows in London.
+function londonTime(yearsAgo = 0) {
+  const now = new Date().toLocaleString("sv", { timeZone: "Europe/London" });
+  const year = Number(now.slice(0, 4)) - yearsAgo;
+  return `${year}${yearsAgo ? "-06-15" : now.slice(4, 10)}T00:00:00`;
+}
+
+test("a ride counts towards its goals", async ({ page, api }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Set a goal" }).click();
+  const week = page.getByRole("group", { name: "Each week" });
+  await week.getByLabel("Rides").fill("2");
+  await week.getByLabel("Distance").fill("30");
+  await page.getByRole("button", { name: "Save goals" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved");
+
+  await api.add({ local_start: londonTime(), distance: 20000 });
+  await page.goto("/");
+  await expect(page.getByText("1 ride to go")).toBeVisible();
+  await expect(page.getByText("10.0 km to go")).toBeVisible();
+  const bar = page.getByRole("progressbar", { name: "This week, distance" });
+  await expect(bar).toHaveJSProperty("position", 20 / 30);
+
+  await api.add({ local_start: londonTime(), distance: 20000 });
+  await page.reload();
+  await expect(page.getByText("✓ Goal met")).toHaveCount(2);
+  await expect(page.locator(".ride-item")).toHaveCount(2);
+
+  await page.goto("/goals");
+  await week.getByLabel("Rides").fill("");
+  await page.getByRole("button", { name: "Save goals" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  await page.goto("/");
+  await expect(page.getByText("✓ Goal met")).toHaveCount(1);
+});
+
+test("goals in miles can be met exactly", async ({ page, api }) => {
+  await page.goto("/settings");
+  await page.getByLabel("Distances").selectOption("mi");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved");
+
+  await page.goto("/goals");
+  const year = page.getByRole("group", { name: "Each year" });
+  await year.getByLabel("Distance").fill("1234.5");
+  await page.getByRole("button", { name: "Save goals" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  await page.reload();
+  await expect(year.getByLabel("Distance")).toHaveValue("1234.5");
+
+  await api.add({ local_start: londonTime(), distance: 1234.5 * 1609.344 });
+  await page.goto("/");
+  await expect(page.getByText("✓ Goal met")).toBeVisible();
+});
+
+test("past periods are listed", async ({ page, api }) => {
+  await api.add({ local_start: londonTime(1), distance: 42000 });
+  await page.goto("/goals");
+  const lastYear = londonTime(1).slice(0, 4);
+  const row = page.getByRole("row", { name: new RegExp(`^${lastYear}`) });
+  await expect(row).toContainText("42.0 km");
+});

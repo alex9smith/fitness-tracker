@@ -91,6 +91,14 @@ class ApiClient {
     return this.#request(`/rides/${id}`, { method: "DELETE" });
   }
 
+  getGoals() {
+    return this.#request("/goals");
+  }
+
+  setGoal(period, metric, target) {
+    return this.#send("PUT", `/goals/${period}/${metric}`, { target });
+  }
+
   uploadRide(file) {
     const body = new FormData();
     body.append("file", file);

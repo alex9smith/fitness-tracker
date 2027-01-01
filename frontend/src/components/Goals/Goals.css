@@ -1,0 +1,31 @@
+.goal-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.goal-fields legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-weight: 700;
+}
+.past-goals {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.past-goals th,
+.past-goals td {
+  padding: 8px 4px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  font-weight: 400;
+}
+.past-goals thead th {
+  border-top: 0;
+  color: var(--muted);
+}
