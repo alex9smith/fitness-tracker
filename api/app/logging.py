@@ -17,6 +17,8 @@ class JsonFormatter(logging.Formatter):
 
 
 def configure_logging() -> None:
+    # It logs every request at the same level as everything else.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     handler = logging.StreamHandler()
     handler.setFormatter(JsonFormatter())
     logging.basicConfig(level=logging.INFO, handlers=[handler], force=True)

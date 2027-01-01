@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { useRevalidator } from "react-router";
+import { useLoaderData, useRevalidator } from "react-router";
 import { apiClient } from "../../services/apiClient";
 import { useUser } from "../Layout/Layout";
+import GarminSettings from "./GarminSettings";
 
 const weekDays = [
   "Monday",
@@ -14,6 +15,7 @@ const weekDays = [
 ];
 
 function Settings() {
+  const { garmin } = useLoaderData();
   const user = useUser();
   const { revalidate } = useRevalidator();
   const [status, setStatus] = useState({});
@@ -41,6 +43,7 @@ function Settings() {
   return (
     <div className="stack narrow">
       <h1>Settings</h1>
+      <GarminSettings garmin={garmin} />
       <form className="panel stack" onSubmit={onSubmit}>
         <h2>Your preferences</h2>
         <p className="muted">Logged in as {user.email}</p>
@@ -84,7 +87,7 @@ function Settings() {
         )}
         <div className="row">
           <button className="button button-primary" disabled={status.isSaving}>
-            Save
+            Save preferences
           </button>
           <span role="status">{status.message}</span>
         </div>

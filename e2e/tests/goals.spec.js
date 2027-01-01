@@ -39,7 +39,7 @@ test("a ride counts towards its goals", async ({ page, api }) => {
 test("goals in miles can be met exactly", async ({ page, api }) => {
   await page.goto("/settings");
   await page.getByLabel("Distances").selectOption("mi");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save preferences" }).click();
   await expect(page.getByRole("status")).toHaveText("Saved");
 
   await page.goto("/goals");

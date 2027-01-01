@@ -1,6 +1,8 @@
+import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import timedelta
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,6 +14,9 @@ from app import frontend
 from app.auth import build_authenticator, check_origin
 from app.config import Settings, get_settings
 from app.db import SessionDep, build_engine, build_sessionmaker
+from app.garmin.keys import KeyBox
+from app.garmin.router import router as garmin_router
+from app.garmin.sync import Synchroniser
 from app.goals.router import router as goals_router
 from app.logging import configure_logging
 from app.rides.router import router as rides_router
@@ -46,7 +51,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        sync = asyncio.create_task(app.state.garmin.run_forever())
         yield
+        sync.cancel()
+        await asyncio.wait([sync])
         await engine.dispose()
 
     app = FastAPI(
@@ -57,6 +65,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url="/api/openapi.json",
     )
     app.state.sessionmaker = build_sessionmaker(engine)
+    app.state.garmin = Synchroniser(
+        app.state.sessionmaker,
+        KeyBox(settings.secret_key),
+        timedelta(minutes=settings.sync_interval_minutes),
+        settings.garmin_api_url,
+    )
     app.state.cors_origins = settings.cors_origin_list
     app.state.authenticator = build_authenticator(settings)
 
@@ -77,6 +91,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(users_router)
     api.include_router(rides_router)
     api.include_router(goals_router)
+    api.include_router(garmin_router)
     app.include_router(api)
 
     if settings.frontend_dir:

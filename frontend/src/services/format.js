@@ -98,3 +98,17 @@ export function formatDay(time) {
 export function formatCount(count, singular, plural = `${singular}s`) {
   return `${number(count)} ${count === 1 ? singular : plural}`;
 }
+
+export function formatAgo(time) {
+  const minutes = Math.round((Date.now() - new Date(time)) / 60_000);
+  if (minutes < 1) {
+    return "just now";
+  }
+  if (minutes < 60) {
+    return `${formatCount(minutes, "minute")} ago`;
+  }
+  const hours = Math.round(minutes / 60);
+  return hours < 48
+    ? `${formatCount(hours, "hour")} ago`
+    : `${formatCount(Math.round(hours / 24), "day")} ago`;
+}

@@ -5,8 +5,10 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select, tuple_
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.garmin.models import DeletedGarminRide
 from app.rides.models import Ride, RideFile, RideStreams
 from app.rides.schemas import ManualRideChanges, MonthTotal, NewRide, RideChanges, RidePage, RideRecording, RideSummary
 from app.users.models import User
@@ -128,6 +130,10 @@ async def change_ride(session: AsyncSession, user: User, ride: Ride, changes: Ri
 
 async def delete_ride(session: AsyncSession, user: User, ride_id: uuid.UUID) -> None:
     ride = await get_ride(session, user, ride_id)
+    if ride.garmin_id:
+        # Otherwise the next sync would bring it back.
+        deleted = insert(DeletedGarminRide).values(user_id=user.id, garmin_id=ride.garmin_id)
+        await session.execute(deleted.on_conflict_do_nothing())
     await session.delete(ride)
     await session.commit()
 

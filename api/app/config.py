@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     secret_key: str = Field(min_length=32)
     sync_interval_minutes: int = Field(default=30, ge=5)
 
+    garmin_api_url: str = "https://personal.connectapi.garmin.com"
+
     # Any MapLibre style.
     map_style_url: str = "https://tiles.openfreemap.org/styles/liberty"
 

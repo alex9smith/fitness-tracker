@@ -1,0 +1,35 @@
+import uuid
+from datetime import date, datetime
+
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, Text
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db import Base, Timestamped
+
+
+class GarminConnection(Timestamped, Base):
+    __tablename__ = "garmin_connections"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    encrypted_key: Mapped[str] = mapped_column(Text)
+    # Garmin doesn't say, so the user does. Empty if they don't know.
+    key_expires_on: Mapped[date | None] = mapped_column(Date)
+    # Nothing is checked after Garmin refuses the key, until there is a new one.
+    key_rejected: Mapped[bool] = mapped_column(Boolean, server_default="false")
+
+    last_tried_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_worked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error: Mapped[str | None] = mapped_column(Text)
+    # Garmin asked for no more requests before this.
+    paused_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # How far down Garmin's list of old rides the import is. Empty once it has reached the end.
+    history_offset: Mapped[int | None] = mapped_column(Integer, server_default="0")
+
+
+class DeletedGarminRide(Base):
+    """A ride that the user deleted here, so that the next sync doesn't bring it back."""
+
+    __tablename__ = "deleted_garmin_rides"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    garmin_id: Mapped[str] = mapped_column(Text, primary_key=True)

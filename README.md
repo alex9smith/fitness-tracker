@@ -30,8 +30,25 @@ Anyone the Access policy lets in gets an account on their first visit. There is 
 | `ACCESS_TEAM_DOMAIN`    | The Cloudflare Access team domain, such as `my-team.cloudflareaccess.com` |
 | `ACCESS_AUD`            | The audience (AUD) tag of the Access application in front of this one     |
 | `SYNC_INTERVAL_MINUTES` | Optional. How often to check Garmin for new rides. Defaults to 30         |
+| `GARMIN_API_URL`        | Optional. Where to find Garmin's Personal API, if it moves                |
 | `MAP_STYLE_URL`         | Optional. The [MapLibre](https://maplibre.org) style for maps             |
 | `IMAGE_TAG`             | Optional. The image to run. Defaults to `main`                            |
+
+### Getting rides from Garmin
+
+Each person connects their own Garmin account, in Settings. They need a key from [Garmin Connect's Personal API page](https://connect.garmin.com/app/settings/personalApiToken), which is free.
+
+The app then checks for new rides every 30 minutes, and **Update now** checks straight away. A ride has to reach Garmin Connect first, which happens when the bike computer syncs with a phone or Wi-Fi.
+
+- Keys last a year at most. The app shows a reminder 14 days before.
+- Garmin intends the Personal API for people's own data, and not for commercial applications. Read its terms when you make a key.
+- The app only reads rides, but the key can read other Garmin data too, such as sleep and heart rate. It's encrypted in the database, but **whoever runs the server could still use it**.
+
+Without a key, people can upload FIT files and add rides by hand.
+
+### Maps
+
+Maps come from [OpenFreeMap](https://openfreemap.org) by default, which is free and needs no key. Each person's browser asks it for the area around the ride they're looking at, so it can tell roughly where that is. Set `MAP_STYLE_URL` to use another provider, or your own.
 
 ### Backups
 
@@ -41,7 +58,7 @@ Everything is in the database, including the original ride files:
 docker compose exec -T postgres pg_dump -U cycling -Fc cycling > cycling.dump
 ```
 
-Keep `SECRET_KEY` somewhere safe too, but not with the backups.
+Keep `SECRET_KEY` somewhere safe too, but not with the backups. Without it, a restored database still has every ride, but people have to add their Garmin keys again.
 
 ### Updating and rolling back
 
@@ -84,7 +101,7 @@ uv run pytest
 uv run ruff check . && uv run ruff format .
 ```
 
-The browser tests need Chrome, and use the app from the first command above. **They delete every ride in it.**
+The browser tests need Chrome, and use the app from the first command above. **They delete every ride and goal in it.**
 
 ```bash
 cd e2e

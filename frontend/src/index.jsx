@@ -19,6 +19,7 @@ import rideLoader from "./components/Ride/loader";
 import Rides from "./components/Rides/Rides";
 import ridesLoader from "./components/Rides/loader";
 import Settings from "./components/Settings/Settings";
+import settingsLoader from "./components/Settings/loader";
 import TopNav from "./components/TopNav/TopNav";
 
 const router = createBrowserRouter([
@@ -36,7 +37,7 @@ const router = createBrowserRouter([
           { path: "rides/:rideId", element: <Ride />, loader: rideLoader },
           { path: "goals", element: <Goals />, loader: goalsLoader },
           { path: "add", element: <AddRide /> },
-          { path: "settings", element: <Settings /> },
+          { path: "settings", element: <Settings />, loader: settingsLoader },
         ],
       },
       { path: "*", element: <NotFound /> },

@@ -99,6 +99,22 @@ class ApiClient {
     return this.#send("PUT", `/goals/${period}/${metric}`, { target });
   }
 
+  getGarmin() {
+    return this.#request("/garmin");
+  }
+
+  connectGarmin(connection) {
+    return this.#send("PUT", "/garmin", connection);
+  }
+
+  disconnectGarmin() {
+    return this.#request("/garmin", { method: "DELETE" });
+  }
+
+  syncGarmin() {
+    return this.#request("/garmin/sync", { method: "POST" });
+  }
+
   uploadRide(file) {
     const body = new FormData();
     body.append("file", file);

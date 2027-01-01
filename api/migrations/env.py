@@ -1,6 +1,7 @@
 from alembic import context
 from sqlalchemy import create_engine
 
+import app.garmin.models
 import app.goals.models
 import app.rides.models
 import app.users.models  # noqa: F401

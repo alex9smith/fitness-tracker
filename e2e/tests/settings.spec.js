@@ -8,7 +8,7 @@ test("settings are saved", async ({ page }) => {
   ]) {
     await page.getByLabel("Distances").selectOption(units);
     await page.getByLabel("Weeks start on").selectOption(day);
-    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("button", { name: "Save preferences" }).click();
     await expect(page.getByRole("status")).toHaveText("Saved");
     await page.reload();
     await expect(page.getByLabel("Distances")).toHaveValue(units);
@@ -27,6 +27,7 @@ test("the timezone comes from the browser on the first visit", async ({ page }) 
     await route.fulfill({ json: user });
   });
   await page.goto("/settings");
+  await expect(page.getByLabel("Timezone")).toBeVisible();
   await expect(page.getByLabel("Timezone")).not.toHaveValue("UTC");
   expect(saved.timezone).toBe(await page.getByLabel("Timezone").inputValue());
 });
