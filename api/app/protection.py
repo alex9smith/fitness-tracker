@@ -5,7 +5,7 @@ from starlette.datastructures import Headers, MutableHeaders
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app.imports.fit import MAX_FILE_SIZE
+from app.imports.parsed import MAX_FILE_SIZE
 
 MAX_BODY_SIZE = 1024 * 1024
 # A little more than the file, for the rest of the form.

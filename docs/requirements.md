@@ -1,7 +1,7 @@
 ## Functional requirements
 
 1. Rides recorded on a Garmin Edge arrive without doing anything after the ride
-2. Can upload a FIT file, or add a ride by hand, including indoor ones
+2. Can upload a FIT, GPX or TCX file, or add a ride by hand, including indoor ones
 3. Can see a timeline of rides
 4. Can see a ride on a map, with its speed, elevation and heart rate
 5. Can set weekly, monthly and yearly goals for the number of rides and the distance, and see progress towards them
@@ -15,7 +15,7 @@
 
 - Import from exercise bikes
 - Opt-in sharing, hiding the start and end of routes
-- GPX and TCX upload, and a full export
+- A full export
 - Notifications for a met goal or an expiring Garmin key
 - An installable phone app
 - Weather

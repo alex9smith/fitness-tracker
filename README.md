@@ -44,7 +44,7 @@ The app then checks for new rides every 30 minutes, and **Update now** checks st
 - Garmin intends the Personal API for people's own data, and not for commercial applications. Read its terms when you make a key.
 - The app only reads rides, but the key can read other Garmin data too, such as sleep and heart rate. It's encrypted in the database, but **whoever runs the server could still use it**.
 
-Without a key, people can upload FIT files and add rides by hand.
+Without a key, people can upload FIT, GPX and TCX files, and add rides by hand.
 
 ### Maps
 

@@ -4,8 +4,9 @@ from datetime import UTC, datetime
 
 import pytest
 
-from app.imports import fit
-from app.imports.fit import parse_fit, unzip
+from app.imports import file, path
+from app.imports.file import unzip
+from app.imports.fit import parse_fit
 from app.imports.parsed import ImportFailed
 from tests.fit_files import INDOOR_CYCLING, RUNNING, make_fit
 
@@ -32,7 +33,7 @@ def test_outdoor_ride():
     assert (streams.latitude[0], streams.longitude[0]) == (50, -19.985)
     assert (streams.elevation[0], streams.speed[0], streams.heart_rate[0]) == (50, 8, 130)
     assert streams.power is None
-    assert len(ride.route) == fit.ROUTE_POINTS
+    assert len(ride.route) == path.ROUTE_POINTS
     assert ride.route[0] == ride.route[-1] == [50, -19.985]
 
 
@@ -88,10 +89,10 @@ def test_another_sport():
 def test_zip(monkeypatch):
     assert unzip(b"plain") == b"plain"
     assert unzip(zipped("1_ACTIVITY.fit", b"ride")) == b"ride"
-    with pytest.raises(ImportFailed, match="no FIT file"):
-        unzip(zipped("ride.gpx", b"ride"))
+    with pytest.raises(ImportFailed, match="no FIT, GPX or TCX file"):
+        unzip(zipped("ride.txt", b"ride"))
     with pytest.raises(ImportFailed, match="couldn't be read"):
         unzip(b"PK damaged")
-    monkeypatch.setattr(fit, "MAX_FILE_SIZE", 1000)
+    monkeypatch.setattr(file, "MAX_FILE_SIZE", 1000)
     with pytest.raises(ImportFailed, match="too big"):
         unzip(zipped("bomb.fit", bytes(1001)))

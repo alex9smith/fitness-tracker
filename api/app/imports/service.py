@@ -9,10 +9,10 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bikes import service as bikes
-from app.imports.fit import MAX_FILE_SIZE, UNREADABLE, parse_fit, unzip
-from app.imports.parsed import ImportFailed, ParsedRide
+from app.imports.file import find_kind, parse_file, unzip
+from app.imports.parsed import MAX_FILE_SIZE, UNREADABLE, ImportFailed, ParsedRide
 from app.rides.models import Ride, RideFile, RideStreams
-from app.rides.service import default_name
+from app.rides.service import default_name, find_overlap
 from app.users.models import User
 from app.users.service import timezone_of
 
@@ -24,7 +24,7 @@ SECONDS_TO_READ = 120
 
 
 async def read_file(data: bytes) -> tuple[bytes, ParsedRide]:
-    """The FIT file and what's in it. Reading it is slow, so another process does it and the site stays responsive."""
+    """The unzipped file and what's in it. Another process reads it, because it's slow and the site has to respond."""
     if len(data) > MAX_FILE_SIZE:
         raise ImportFailed("That file is too big.")
     content = unzip(data)
@@ -32,7 +32,7 @@ async def read_file(data: bytes) -> tuple[bytes, ParsedRide]:
         try:
             with fail_after(SECONDS_TO_READ):
                 # It has its own limit, which is never reached because of the one above.
-                return content, await to_process.run_sync(parse_fit, content, cancellable=True)
+                return content, await to_process.run_sync(parse_file, content, cancellable=True)
         except (TimeoutError, BrokenWorkerProcess) as error:
             logger.warning("Reading a file failed: %s", type(error).__name__)
             raise ImportFailed(UNREADABLE) from error
@@ -84,6 +84,11 @@ async def upload(session: AsyncSession, user: User, data: bytes) -> Ride:
     # Gives the database connection back while the file is read, which can take a while.
     await session.commit()
     content, parsed = await read_file(data)
+    if find_kind(content) != "fit":
+        # These don't say which recording they are, so the same ride in another kind of file is only known by its time.
+        overlap = await find_overlap(session, user, parsed.started_at, parsed.duration)
+        if overlap:
+            raise ImportFailed(f"You already have a ride at that time: {overlap.name}")
     ride = await save_ride(session, user, parsed, "upload", content=content)
     if ride is None:
         raise ImportFailed("You already have that ride.")

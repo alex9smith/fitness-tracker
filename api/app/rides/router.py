@@ -7,8 +7,8 @@ from pydantic import ValidationError
 
 from app.db import SessionDep
 from app.imports import service as imports
-from app.imports.fit import MAX_FILE_SIZE
-from app.imports.parsed import ImportFailed
+from app.imports.file import find_kind
+from app.imports.parsed import MAX_FILE_SIZE, ImportFailed
 from app.rides import service
 from app.rides.schemas import (
     ManualRideChanges,
@@ -55,7 +55,7 @@ async def add(new: NewRide, session: SessionDep, user: UserDep) -> RideDetails:
 
 @router.post("/upload", status_code=status.HTTP_201_CREATED)
 async def upload(file: UploadFile, session: SessionDep, user: UserDep) -> RideDetails:
-    """Takes a FIT file, or a ZIP with one in it."""
+    """Takes a FIT, GPX or TCX file, or a ZIP with one in it."""
     try:
         return RideDetails.model_validate(await imports.upload(session, user, await file.read(MAX_FILE_SIZE + 1)))
     except ImportFailed as error:
@@ -96,5 +96,5 @@ async def get_recording(ride_id: uuid.UUID, session: SessionDep, user: UserDep) 
 async def get_file(ride_id: uuid.UUID, session: SessionDep, user: UserDep) -> Response:
     """The original file."""
     content = await service.get_file(session, user, ride_id)
-    headers = {"Content-Disposition": f'attachment; filename="{ride_id}.fit"'}
+    headers = {"Content-Disposition": f'attachment; filename="{ride_id}.{find_kind(content)}"'}
     return Response(content, media_type="application/octet-stream", headers=headers)

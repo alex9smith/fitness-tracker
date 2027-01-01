@@ -17,7 +17,7 @@ test.beforeEach(async ({ page }) => {
 
 test("upload a ride and see its map and charts", async ({ page }) => {
   await page.goto("/add");
-  const files = page.getByLabel(/FIT files/);
+  const files = page.getByLabel(/FIT, GPX or TCX files/);
   await files.setInputFiles([
     makeFit(),
     { name: "bad.fit", mimeType: "application/octet-stream", buffer: Buffer.from("x") },

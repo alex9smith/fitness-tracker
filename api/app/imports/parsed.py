@@ -3,6 +3,11 @@
 from dataclasses import dataclass, field
 from datetime import datetime
 
+MAX_FILE_SIZE = 25 * 1024 * 1024
+# About 3 days, at one a second.
+MAX_RECORDS = 250_000
+UNREADABLE = "That file couldn't be read. It may be damaged, or not a FIT, GPX or TCX file."
+
 
 class ImportFailed(Exception):
     """The message is shown to the user."""

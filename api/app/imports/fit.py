@@ -1,8 +1,6 @@
 """Reads FIT files, which Garmin and most other bike computers make."""
 
 import io
-import zipfile
-import zlib
 from datetime import datetime, timedelta
 from hashlib import sha256
 from typing import Any
@@ -10,13 +8,9 @@ from typing import Any
 import fitdecode
 from fitdecode import FitDataMessage
 
-from app.imports.parsed import ImportFailed, ParsedRide, Streams
-from app.imports.path import encode, simplify
+from app.imports.parsed import MAX_RECORDS, UNREADABLE, ImportFailed, ParsedRide, Streams
+from app.imports.path import build_route, encode, simplify
 
-MAX_FILE_SIZE = 25 * 1024 * 1024
-# About 3 days, at one a second.
-MAX_RECORDS = 250_000
-ROUTE_POINTS = 80
 DEGREES = 180 / 2**31
 INDOOR = {"indoor_cycling", "spin", "virtual_activity"}
 # Garmin's enhanced fields hold the same thing with more detail.
@@ -33,30 +27,8 @@ RECORD_FIELDS = {"timestamp", "position_lat", "position_long"}.union(*STREAM_FIE
 # The fields of a message that have a value, by name.
 type Message = dict[str, Any]
 
-UNREADABLE = "That file couldn't be read. It may be damaged, or not a FIT file."
-
-
-def unzip(data: bytes) -> bytes:
-    """The FIT file inside a ZIP, which is how Garmin Connect gives them out. Any other data comes back unchanged."""
-    if not data.startswith(b"PK"):
-        return data
-    try:
-        with zipfile.ZipFile(io.BytesIO(data)) as archive:
-            names = [name for name in archive.namelist() if name.lower().endswith(".fit")]
-            if not names:
-                raise ImportFailed("There is no FIT file in that ZIP file.")
-            with archive.open(names[0]) as file:
-                # Limits what is read, because a ZIP file can lie about the size of what's in it.
-                content = file.read(MAX_FILE_SIZE + 1)
-    except (zipfile.BadZipFile, NotImplementedError, RuntimeError, OSError, EOFError, zlib.error) as error:
-        raise ImportFailed(UNREADABLE) from error
-    if len(content) > MAX_FILE_SIZE:
-        raise ImportFailed("That file is too big.")
-    return content
-
 
 def parse_fit(data: bytes) -> ParsedRide:
-    """Takes a few seconds for a long ride, so the server runs it in another process."""
     messages: dict[str, list[Message]] = {"file_id": [], "activity": [], "session": [], "record": []}
     try:
         with fitdecode.FitReader(io.BytesIO(data), check_crc=fitdecode.CrcCheck.RAISE) as reader:
@@ -185,15 +157,6 @@ def find_points(streams: Streams) -> list[list[float]]:
         for latitude, longitude in zip(streams.latitude or [], streams.longitude or [], strict=True)
         if latitude is not None
     ]
-
-
-def build_route(points: list[list[float]]) -> list[list[float]] | None:
-    if len(points) < 2:
-        return None
-    if len(points) <= ROUTE_POINTS:
-        return points
-    step = (len(points) - 1) / (ROUTE_POINTS - 1)
-    return [points[round(index * step)] for index in range(ROUTE_POINTS)]
 
 
 def find_local_start(activities: list[Message], started_at: datetime) -> datetime | None:

@@ -5,6 +5,17 @@ import math
 METRES_PER_DEGREE = 111_320
 # Narrower than most roads look, at the zooms where a whole ride fits on the screen.
 TOLERANCE = 10
+ROUTE_POINTS = 80
+
+
+def build_route(points: list[list[float]]) -> list[list[float]] | None:
+    """A few points, for the small picture in the timeline."""
+    if len(points) < 2:
+        return None
+    if len(points) <= ROUTE_POINTS:
+        return points
+    step = (len(points) - 1) / (ROUTE_POINTS - 1)
+    return [points[round(index * step)] for index in range(ROUTE_POINTS)]
 
 
 def simplify(points: list[list[float]], tolerance: float = TOLERANCE) -> list[list[float]]:

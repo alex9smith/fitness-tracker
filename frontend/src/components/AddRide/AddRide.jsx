@@ -40,11 +40,11 @@ function Upload() {
     <section className="panel stack">
       <h2>Upload files</h2>
       <label className="field">
-        FIT files from a bike computer, or ZIP files with one in each
+        FIT, GPX or TCX files, or ZIP files with one in each
         <input
           type="file"
           className="input"
-          accept=".fit,.zip"
+          accept=".fit,.gpx,.tcx,.zip"
           multiple
           disabled={isUploading}
           onChange={onChange}
