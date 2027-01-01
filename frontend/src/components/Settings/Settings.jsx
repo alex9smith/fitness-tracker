@@ -32,6 +32,7 @@ function Settings() {
         units: form.get("units"),
         timezone: form.get("timezone"),
         week_start: Number(form.get("week_start")),
+        max_heart_rate: Number(form.get("max_heart_rate")) || null,
       });
       await revalidate();
       setStatus({ message: "Saved" });
@@ -79,6 +80,18 @@ function Settings() {
               </option>
             ))}
           </select>
+        </label>
+        <label className="field">
+          Your highest heart rate
+          <input
+            name="max_heart_rate"
+            type="number"
+            className="input"
+            min="100"
+            max="240"
+            placeholder="Shows time in each zone on your rides"
+            defaultValue={user.max_heart_rate ?? ""}
+          />
         </label>
         {status.error && (
           <div role="alert" className="notice-danger">

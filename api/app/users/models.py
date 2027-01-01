@@ -20,3 +20,5 @@ class User(Timestamped, Base):
     timezone: Mapped[str | None] = mapped_column(Text)
     # 0 is Monday, as in Python.
     week_start: Mapped[int] = mapped_column(SmallInteger, server_default="0")
+    # For heart rate zones, in beats a minute. Empty until the user sets it.
+    max_heart_rate: Mapped[int | None] = mapped_column(SmallInteger)

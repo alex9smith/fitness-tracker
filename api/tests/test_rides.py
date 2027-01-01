@@ -168,6 +168,7 @@ async def test_recording(client):
     recording = (await client.get(f"{URL}/{ride_id}/recording")).json()
     # 3601 seconds, so every second one is left out.
     assert recording["time"] == list(range(0, 3601, 2))
+    assert recording.pop("zones") == []
     assert {len(values) for values in recording.values()} == {1801}
     manual = (await client.get(f"{URL}/{(await add(client))['id']}/recording")).json()
     assert (manual["time"], manual["speed"]) == ([], None)

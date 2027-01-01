@@ -14,6 +14,7 @@ def check_timezone(name: str) -> str:
 
 Units = Literal["km", "mi"]
 WeekStart = Annotated[int, Field(ge=0, le=6)]
+MaxHeartRate = Annotated[int, Field(ge=100, le=240)]
 Timezone = Annotated[str, AfterValidator(check_timezone)]
 
 
@@ -24,6 +25,7 @@ class UserResponse(BaseModel):
     units: Units
     timezone: str | None
     week_start: WeekStart
+    max_heart_rate: MaxHeartRate | None
 
 
 class UserChanges(BaseModel):
@@ -34,3 +36,4 @@ class UserChanges(BaseModel):
     units: Units = "km"
     timezone: Timezone = "UTC"
     week_start: WeekStart = 0
+    max_heart_rate: MaxHeartRate | None = None

@@ -1,0 +1,38 @@
+.zones {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.zones li {
+  display: grid;
+  grid-template-columns: 210px 1fr 110px;
+  align-items: center;
+  gap: 12px;
+}
+.zone-space {
+  height: 12px;
+  border-radius: 4px;
+  background: var(--inset);
+}
+.zone-bar {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--accent);
+}
+.zone-time {
+  text-align: right;
+}
+
+@media (max-width: 799px) {
+  .zones li {
+    grid-template-columns: 1fr auto;
+    gap: 4px 12px;
+  }
+  .zone-space {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}

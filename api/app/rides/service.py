@@ -11,12 +11,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.garmin.models import SkippedGarminRide
 from app.rides.models import Ride, RideFile, RideStreams
 from app.rides.schemas import ManualRideChanges, MonthTotal, NewRide, RideChanges, RidePage, RideRecording, RideSummary
+from app.rides.zones import find_zones
 from app.users.models import User
 from app.users.service import timezone_of
 
 PAGE_SIZE = 30
 # More than this many points makes no difference on a screen.
 RECORDING_POINTS = 2000
+RECORDED = ["time", "latitude", "longitude", "distance", "speed", "elevation", "heart_rate"]
 
 
 class RideNotFound(Exception):
@@ -145,11 +147,12 @@ async def get_recording(session: AsyncSession, user: User, ride_id: uuid.UUID) -
     streams = await session.get(RideStreams, ride.id)
     if streams is None:
         return RideRecording(time=[])
+    zones = find_zones(streams.time, streams.heart_rate, user.max_heart_rate)
     step = math.ceil(len(streams.time) / RECORDING_POINTS)
-    values = {name: (getattr(streams, name) or [])[::step] for name in RideRecording.model_fields}
+    values = {name: (getattr(streams, name) or [])[::step] for name in RECORDED}
     # A sensor that only worked for a moment can be left with nothing.
     kept = {name: items for name, items in values.items() if any(item is not None for item in items)}
-    return RideRecording(**{"time": [], **kept})
+    return RideRecording(**{"time": [], **kept}, zones=zones)
 
 
 async def get_file(session: AsyncSession, user: User, ride_id: uuid.UUID) -> bytes:

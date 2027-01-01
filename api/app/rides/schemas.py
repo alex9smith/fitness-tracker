@@ -50,6 +50,14 @@ class RideDetails(RideSummary):
     calories: int | None
 
 
+class HeartRateZone(BaseModel):
+    # 0 is below zone 1.
+    number: int
+    # In beats a minute.
+    starts_at: int
+    seconds: int
+
+
 class RideRecording(BaseModel):
     """Lists of the same length. One is null if nothing recorded it, and all are if the ride has no recording."""
 
@@ -61,6 +69,8 @@ class RideRecording(BaseModel):
     speed: list[float | None] | None = None
     elevation: list[float | None] | None = None
     heart_rate: list[int | None] | None = None
+    # Empty if there is no heart rate, or the user hasn't set their highest one.
+    zones: list[HeartRateZone] = []
 
 
 class RidePage(BaseModel):

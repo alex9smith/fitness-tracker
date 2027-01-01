@@ -6,13 +6,13 @@
 4. Can see a ride on a map, with its speed, elevation and heart rate
 5. Can set weekly, monthly and yearly goals for the number of rides and the distance, and see progress towards them
 6. Can see totals, records and streaks
-7. Several people can use one installation, and each only sees their own rides and goals
+7. Can see the time in each heart rate zone
+8. Several people can use one installation, and each only sees their own rides and goals
 
 ### Future features
 
 - Bikes and part maintenance
 - A heatmap of all rides
-- Heart rate zones
 - Import from exercise bikes
 - Opt-in sharing, hiding the start and end of routes
 - GPX and TCX upload, and a full export

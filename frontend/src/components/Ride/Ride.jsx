@@ -12,6 +12,7 @@ import {
 import { measures } from "../../services/measures";
 import Dialog from "../Dialog/Dialog";
 import { useUser } from "../Layout/Layout";
+import HeartRateZones from "../HeartRateZones/HeartRateZones";
 import RideForm, { readChanges } from "../RideForm/RideForm";
 
 import "./Ride.css";
@@ -118,6 +119,8 @@ function Ride() {
           />
         )}
       </Suspense>
+
+      {recording.heart_rate && <HeartRateZones zones={recording.zones} />}
 
       {recording.time.length > 0 && (
         <p>

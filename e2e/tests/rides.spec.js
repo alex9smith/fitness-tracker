@@ -51,6 +51,22 @@ test("upload a ride and see its map and charts", async ({ page }) => {
   expect((await download).suggestedFilename()).toMatch(/\.fit$/);
 });
 
+test("time in heart rate zones", async ({ page, api }) => {
+  const { id } = await api.upload(makeFit());
+  await page.goto(`/rides/${id}`);
+  await page.getByRole("link", { name: "Set your highest heart rate" }).click();
+  await page.getByLabel("Your highest heart rate").fill("180");
+  await page.getByRole("button", { name: "Save preferences" }).click();
+  await expect(page.getByRole("status").getByText("Saved")).toBeVisible();
+
+  await page.goto(`/rides/${id}`);
+  const zones = page.getByRole("region", { name: "Heart rate zones" });
+  await expect(zones.getByRole("listitem")).toHaveCount(5);
+  // The heart rate goes from 110 to 150.
+  await expect(zones.getByRole("listitem").nth(1)).toContainText(/Zone 2.*108–125 bpm.*\d:\d\d:\d\d/);
+  await expect(zones.getByRole("listitem").nth(4)).toContainText("0%");
+});
+
 test("add, change and delete a ride by hand", async ({ page }) => {
   await page.goto("/add");
   await page.getByLabel("Started").fill("2026-06-10T18:00");

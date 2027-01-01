@@ -41,7 +41,7 @@ export const test = base.extend({
       };
       await json(
         await request.patch(`${url}/me`, {
-          data: { units: "km", timezone: "Europe/London", week_start: 0 },
+          data: { units: "km", timezone: "Europe/London", week_start: 0, max_heart_rate: null },
         })
       );
       for (const period of ["week", "month", "year"]) {
