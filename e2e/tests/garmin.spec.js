@@ -4,7 +4,7 @@ const disconnected = { connected: false };
 const connected = {
   connected: true,
   syncing: false,
-  rides_added: 0,
+  activities_added: 0,
   importing_history: false,
   needs_new_key: false,
   key_expires_on: "2099-01-01",
@@ -32,7 +32,7 @@ async function fakeGarmin(page, status) {
   return garmin;
 }
 
-test("connect, get rides and disconnect", async ({ page, api }) => {
+test("connect, get activities and disconnect", async ({ page, api }) => {
   const garmin = await fakeGarmin(page, disconnected);
   await page.goto("/");
   await page.getByRole("link", { name: "connect to Garmin" }).click();
@@ -43,13 +43,13 @@ test("connect, get rides and disconnect", async ({ page, api }) => {
   await expect(page.getByLabel("Key", { exact: true })).toHaveCount(0);
   expect(garmin.sent).toEqual([["PUT /garmin", { key: "a-key", valid_days: 90 }]]);
 
-  // The new ride shows up without opening the page again.
+  // The new activity shows up without opening the page again.
   await page.getByRole("link", { name: "Home" }).first().click();
-  await expect(page.locator(".ride-item")).toHaveCount(0);
+  await expect(page.locator(".activity-item")).toHaveCount(0);
   await api.add({ local_start: "2026-06-10T10:00:00" });
-  garmin.status = { ...connected, rides_added: 1 };
-  await expect(page.getByText("1 new ride.")).toBeVisible();
-  await expect(page.locator(".ride-item")).toHaveCount(1);
+  garmin.status = { ...connected, activities_added: 1 };
+  await expect(page.getByText("1 new activity.")).toBeVisible();
+  await expect(page.locator(".activity-item")).toHaveCount(1);
 
   await page.getByRole("link", { name: "Settings" }).first().click();
   await page.getByRole("button", { name: "Disconnect" }).click();
@@ -62,7 +62,7 @@ test("update now", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("Garmin checked 12 minutes ago.")).toBeVisible();
   await page.getByRole("button", { name: "Update now" }).click();
-  await expect(page.getByText("Looking for new rides…")).toBeVisible();
+  await expect(page.getByText("Looking for new activities…")).toBeVisible();
   garmin.status = connected;
   await expect(page.getByText("Up to date.")).toBeVisible();
 

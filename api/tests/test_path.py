@@ -4,7 +4,7 @@ import pytest
 
 from app.imports.path import encode, simplify
 from tests.fit_files import make_fit
-from tests.test_rides import URL, add, upload
+from tests.test_activities import URL, add, upload
 
 
 def test_encode():
@@ -28,7 +28,7 @@ def test_simplify(points, expected):
     assert simplify(points) == [points[index] for index in expected]
 
 
-def test_a_long_ride_is_quick_and_small():
+def test_a_long_activity_is_quick_and_small():
     points = [[50 + (i % 500) / 5000, i / 20000] for i in range(20_000)]
     start = time.perf_counter()
     assert len(simplify(points)) < 200
@@ -39,8 +39,8 @@ async def test_paths(client, make_client):
     await upload(client)
     await upload(client, make_fit(minutes=1, serial=2, gps=False))
     await add(client)
-    (ride,) = (await client.get(f"{URL}/paths")).json()
-    assert ride["local_start"] == "2026-06-10T08:30:00"
-    assert 10 < len(ride["path"]) < 1000
-    assert "path" not in (await client.get(URL)).json()["rides"][0]
+    (activity,) = (await client.get(f"{URL}/paths")).json()
+    assert activity["local_start"] == "2026-06-10T08:30:00"
+    assert 10 < len(activity["path"]) < 1000
+    assert "path" not in (await client.get(URL)).json()["activities"][0]
     assert (await make_client(dev_user_email="other@example.com").get(f"{URL}/paths")).json() == []

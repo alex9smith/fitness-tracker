@@ -2,13 +2,16 @@ import { useState } from "react";
 import { useLoaderData, useRevalidator } from "react-router";
 import { apiClient } from "../../services/apiClient";
 import {
+  capitalise,
   formatDistance,
   formatLocal,
   fromDistance,
   toDistance,
 } from "../../services/format";
+import { sportKeys, sports } from "../../services/sports";
 import { isMet } from "../GoalProgress/GoalProgress";
 import { useUser } from "../Layout/Layout";
+import SportTabs from "../SportTabs/SportTabs";
 
 import "./Goals.css";
 
@@ -16,26 +19,28 @@ const labels = { week: "Each week", month: "Each month", year: "Each year" };
 const pastTitles = { week: "Past weeks", month: "Past months", year: "Past years" };
 
 function Goals() {
-  const { goals } = useLoaderData();
+  const { goals, current } = useLoaderData();
+  const { periods } = goals.find(({ sport }) => sport === current);
   return (
     <div className="stack">
       <h1>Goals</h1>
-      <GoalForm goals={goals} />
-      {goals.map((period) => (
-        <PastPeriods key={period.period} {...period} />
+      <SportTabs keys={sportKeys} current={current} />
+      <GoalForm key={current} sport={current} goals={periods} />
+      {periods.map((period) => (
+        <PastPeriods key={period.period} sport={current} {...period} />
       ))}
     </div>
   );
 }
 
-function GoalForm({ goals }) {
+function GoalForm({ sport, goals }) {
   const { units } = useUser();
   const { revalidate } = useRevalidator();
   const [status, setStatus] = useState({});
 
   // What each box showed when the page opened, so that only the ones that changed are saved.
   const shown = ({ period, current }) => ({
-    [`${period}-rides`]: String(current.rides_target ?? ""),
+    [`${period}-activities`]: String(current.activities_target ?? ""),
     [`${period}-distance`]:
       current.distance_target === null
         ? ""
@@ -55,6 +60,7 @@ function GoalForm({ goals }) {
         const [period, metric] = name.split("-");
         const number = Number(text) || null;
         await apiClient.setGoal(
+          sport,
           period,
           metric,
           metric === "distance" && number ? fromDistance(number, units) : number
@@ -77,14 +83,14 @@ function GoalForm({ goals }) {
         <fieldset key={period} className="goal-fields">
           <legend>{labels[period]}</legend>
           <label className="field">
-            Rides
+            {capitalise(sports[sport].many)}
             <input
-              name={`${period}-rides`}
+              name={`${period}-activities`}
               type="number"
               className="input"
               min="0"
               step="1"
-              defaultValue={values[`${period}-rides`]}
+              defaultValue={values[`${period}-activities`]}
             />
           </label>
           <label className="field">
@@ -127,7 +133,7 @@ function formatPeriod(period, { first_day: first, last_day: last }) {
   return `${day(first, options)} – ${day(last, options)}`;
 }
 
-function PastPeriods({ period, past }) {
+function PastPeriods({ sport, period, past }) {
   const { units } = useUser();
   return (
     <section className="panel narrow">
@@ -136,7 +142,7 @@ function PastPeriods({ period, past }) {
         <thead>
           <tr>
             <th scope="col">When</th>
-            <th scope="col">Rides</th>
+            <th scope="col">{capitalise(sports[sport].many)}</th>
             <th scope="col">Distance</th>
           </tr>
         </thead>
@@ -145,8 +151,8 @@ function PastPeriods({ period, past }) {
             <tr key={progress.first_day}>
               <th scope="row">{formatPeriod(period, progress)}</th>
               <Result
-                value={progress.rides}
-                target={progress.rides_target}
+                value={progress.activities}
+                target={progress.activities_target}
                 format={String}
               />
               <Result

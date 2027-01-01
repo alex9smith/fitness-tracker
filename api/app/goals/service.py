@@ -8,9 +8,11 @@ from sqlalchemy import Date, Row, cast, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.activities.models import Activity
+from app.activities.service import get_sports
 from app.goals.models import Goal
-from app.goals.schemas import GoalStreak, Metric, Period, PeriodGoals, Progress
-from app.rides.models import Ride
+from app.goals.schemas import GoalStreak, Metric, Period, PeriodGoals, Progress, SportGoals
+from app.sports import SPORTS
 from app.users.models import User
 from app.users.service import today
 
@@ -32,12 +34,14 @@ def find_last_day(period: Period, first_day: date) -> date:
     return find_first_day(period, later, 0) - ONE_DAY
 
 
-async def get_day_totals(session: AsyncSession, user: User, since: date | None = None) -> list[Row]:
-    """The number of rides and the distance, for each day that has any."""
-    day = cast(Ride.local_start, Date)
-    query = select(day, func.count(), func.coalesce(func.sum(Ride.distance), 0)).where(Ride.user_id == user.id)
+async def get_day_totals(session: AsyncSession, user: User, sport: str, since: date | None = None) -> list[Row]:
+    """The number of activities and the distance, for each day that has any."""
+    day = cast(Activity.local_start, Date)
+    query = select(day, func.count(), func.coalesce(func.sum(Activity.distance), 0)).where(
+        Activity.user_id == user.id, Activity.sport == sport
+    )
     if since:
-        query = query.where(Ride.local_start >= since)
+        query = query.where(Activity.local_start >= since)
     return (await session.execute(query.group_by(day))).all()
 
 
@@ -58,17 +62,17 @@ def is_met(value: float, target: float) -> bool:
     return value >= target - (1 if target > 1000 else 0)
 
 
-async def get_goal_streaks(session: AsyncSession, user: User) -> list[GoalStreak]:
+async def get_goal_streaks(session: AsyncSession, user: User, sport: str) -> list[GoalStreak]:
     """For each goal that the user has now."""
-    goals = await get_all_goals(session, user)
+    goals = [goal for goal in await get_all_goals(session, user) if goal.sport == sport]
     if not goals:
         return []
     # A year before is enough for the start of any period that the first goal began in.
-    days = await get_day_totals(session, user, goals[0].starts_on - timedelta(days=366))
+    days = await get_day_totals(session, user, sport, goals[0].starts_on - timedelta(days=366))
     return [
         streak
         for period in PAST_PERIODS
-        for metric in ("rides", "distance")
+        for metric in ("activities", "distance")
         if (streak := find_streak(goals, days, period, metric, user))
     ]
 
@@ -80,8 +84,8 @@ def find_streak(goals: list[Goal], days: list[Row], period: Period, metric: Metr
         return None
 
     done: dict[date, float] = defaultdict(float)
-    for day, rides, distance in days:
-        done[find_first_day(period, day, user.week_start)] += rides if metric == "rides" else distance
+    for day, activities, distance in days:
+        done[find_first_day(period, day, user.week_start)] += activities if metric == "activities" else distance
 
     # Newest first. A period without a goal ends a streak too.
     began = min(goal.starts_on for goal in goals if (goal.period, goal.metric) == (period, metric))
@@ -98,7 +102,7 @@ def find_streak(goals: list[Goal], days: list[Row], period: Period, metric: Metr
     return GoalStreak(period=period, metric=metric, current=current, longest=max(runs, default=0))
 
 
-async def get_goals(session: AsyncSession, user: User) -> list[PeriodGoals]:
+async def get_goals(session: AsyncSession, user: User) -> list[SportGoals]:
     now = today(user)
     periods: dict[Period, list[tuple[date, date]]] = {}
     for period, count in PAST_PERIODS.items():
@@ -110,41 +114,47 @@ async def get_goals(session: AsyncSession, user: User) -> list[PeriodGoals]:
             periods[period].append((first_day, last_day))
 
     oldest = min(dates[-1][0] for dates in periods.values())
-    days = await get_day_totals(session, user, oldest)
-    goals = await get_all_goals(session, user)
+    all_goals = await get_all_goals(session, user)
+    done = await get_sports(session, user)
+    result = []
+    for sport in SPORTS:
+        goals = [goal for goal in all_goals if goal.sport == sport]
+        days = await get_day_totals(session, user, sport, oldest)
+        progress = [find_progress(goals, days, period, dates, now) for period, dates in periods.items()]
+        has_goal = any(item.current.activities_target or item.current.distance_target for item in progress)
+        result.append(SportGoals(sport=sport, is_used=sport in done or has_goal, periods=progress))
+    return result
 
-    def find_progress(period: Period, first_day: date, last_day: date) -> Progress:
-        inside = [(rides, distance) for day, rides, distance in days if first_day <= day <= last_day]
+
+def find_progress(
+    goals: list[Goal], days: list[Row], period: Period, dates: list[tuple[date, date]], now: date
+) -> PeriodGoals:
+    def in_period(first_day: date, last_day: date) -> Progress:
+        inside = [(activities, distance) for day, activities, distance in days if first_day <= day <= last_day]
         return Progress(
             first_day=first_day,
             last_day=last_day,
-            rides=sum(rides for rides, _ in inside),
-            rides_target=find_target(goals, period, "rides", last_day),
+            activities=sum(activities for activities, _ in inside),
+            activities_target=find_target(goals, period, "activities", last_day),
             distance=sum(distance for _, distance in inside),
             distance_target=find_target(goals, period, "distance", last_day),
         )
 
-    result = []
-    for period, dates in periods.items():
-        current, *past = [find_progress(period, *ends) for ends in dates]
-        result.append(
-            PeriodGoals(period=period, current=current, days_left=(current.last_day - now).days + 1, past=past)
-        )
-    return result
+    current, *past = [in_period(*ends) for ends in dates]
+    return PeriodGoals(period=period, current=current, days_left=(current.last_day - now).days + 1, past=past)
 
 
-async def set_goal(session: AsyncSession, user: User, period: Period, metric: Metric, target: float | None) -> None:
+async def set_goal(
+    session: AsyncSession, user: User, sport: str, period: Period, metric: Metric, target: float | None
+) -> None:
     """Changes the goal for the current period and the ones after it."""
     first_day = find_first_day(period, today(user), user.week_start)
-    await session.execute(
-        delete(Goal).where(
-            Goal.user_id == user.id, Goal.period == period, Goal.metric == metric, Goal.starts_on >= first_day
-        )
-    )
+    key = {"user_id": user.id, "sport": sport, "period": period, "metric": metric}
+    await session.execute(delete(Goal).filter_by(**key).where(Goal.starts_on >= first_day))
     # Two saves at once would both add a row, so the second replaces the first.
     await session.execute(
         insert(Goal)
-        .values(user_id=user.id, period=period, metric=metric, starts_on=first_day, target=target)
+        .values(**key, starts_on=first_day, target=target)
         .on_conflict_do_update(index_elements=Goal.__table__.primary_key.columns, set_={"target": target})
     )
     await session.commit()

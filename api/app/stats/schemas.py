@@ -9,7 +9,7 @@ from app.goals.schemas import GoalStreak
 class Totals(BaseModel):
     """Distances and climbing are in metres, and times in seconds."""
 
-    rides: int
+    activities: int
     distance: float
     moving_time: int
     ascent: float
@@ -22,11 +22,11 @@ class YearTotals(Totals):
 
 
 class Record(BaseModel):
-    """The ride that did the most of something. The value is in metres, seconds or metres per second."""
+    """The activity that did the most of something. The value is in metres, seconds or metres per second."""
 
     kind: Literal["distance", "moving_time", "ascent", "average_speed", "max_speed"]
     value: float
-    ride_id: uuid.UUID
+    activity_id: uuid.UUID
     name: str
     local_start: NaiveDatetime
 
@@ -37,10 +37,14 @@ class Streak(BaseModel):
 
 
 class Stats(BaseModel):
+    """For one sport."""
+
+    # The shortest activity that can have the fastest average.
+    speed_record_distance: int
     totals: Totals
-    # Newest first, without the years that have no rides.
+    # Newest first, without the years that have no activities.
     years: list[YearTotals]
     records: list[Record]
-    # Weeks in a row with a ride.
+    # Weeks in a row with an activity.
     weeks: Streak
     goals: list[GoalStreak]

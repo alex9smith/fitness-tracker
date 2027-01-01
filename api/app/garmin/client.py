@@ -14,7 +14,8 @@ import httpx
 import jwt
 from pydantic import BaseModel, Field, ValidationError
 
-from app.imports.parsed import ParsedRide
+from app.imports.parsed import ParsedActivity
+from app.sports import SPORTS
 
 logger = logging.getLogger(__name__)
 
@@ -27,7 +28,6 @@ SECONDS_BETWEEN_REQUESTS = 1
 SECONDS_BEFORE_RETRIES = (2, 10)
 DEFAULT_PAUSE = 15 * 60
 LONGEST_PAUSE = 24 * 3600
-INDOOR = {"indoor_cycling", "virtual_ride"}
 
 
 class GarminError(Exception):
@@ -54,8 +54,8 @@ class ActivityType(BaseModel):
     key: str | None = Field(None, alias="typeKey")
 
 
-class Activity(BaseModel):
-    """What the list says about a ride. Only the ID is certain to be there."""
+class GarminActivity(BaseModel):
+    """What the list says about an activity. Only the ID is certain to be there."""
 
     id: int = Field(alias="activityId")
     name: str | None = Field(None, alias="activityName")
@@ -73,22 +73,22 @@ class Activity(BaseModel):
     max_heart_rate: float | None = Field(None, alias="maxHR")
     calories: float | None = None
 
-    @property
-    def indoor(self) -> bool:
-        return self.type is not None and self.type.key in INDOOR
+    def is_indoor(self, sport: str) -> bool:
+        return self.type is not None and self.type.key in SPORTS[sport].indoor
 
-    def to_ride(self) -> ParsedRide | None:
-        """The ride without its recording, for when there is no file to read."""
+    def to_parsed(self, sport: str) -> ParsedActivity | None:
+        """The activity without its recording, for when there is no file to read."""
         duration = self.elapsed or self.duration
         if not self.start or not duration:
             return None
         moving_time = self.moving or self.duration or duration
-        return ParsedRide(
+        return ParsedActivity(
             started_at=self.start.replace(tzinfo=UTC),
             local_start=self.local_start and self.local_start.replace(tzinfo=None),
             duration=round(duration),
             moving_time=round(moving_time),
-            indoor=self.indoor,
+            sport=sport,
+            indoor=self.is_indoor(sport),
             distance=self.distance or None,
             ascent=self.ascent,
             average_speed=self.distance / moving_time if self.distance else None,
@@ -122,22 +122,24 @@ class GarminClient:
             raise GarminUnavailable from error
         self.token = token
 
-    async def list_rides(self, *, offset: int, limit: int, since: date | None = None) -> list[Activity]:
+    async def list_activities(
+        self, sport: str, *, offset: int, limit: int, since: date | None = None
+    ) -> list[GarminActivity]:
         """Newest first."""
-        params: dict[str, Any] = {"start": offset, "limit": limit, "activityType": "cycling"}
+        params: dict[str, Any] = {"start": offset, "limit": limit, "activityType": SPORTS[sport].garmin_type}
         if since:
             params["startDate"] = since.isoformat()
         response = await self._get(LIST_PATH, params)
         self._check(response)
         try:
-            return [Activity.model_validate(item) for item in response.json() or []]
+            return [GarminActivity.model_validate(item) for item in response.json() or []]
         except (ValueError, ValidationError) as error:
             # Not the error itself, because it can include what is in the list.
-            logger.error("Garmin's list of rides wasn't in the expected form: %s", type(error).__name__)
+            logger.error("Garmin's list of activities wasn't in the expected form: %s", type(error).__name__)
             raise GarminUnavailable from None
 
     async def download(self, activity_id: int) -> bytes | None:
-        """A ZIP with the original file in it. Nothing if the ride has no file, such as one typed into Connect."""
+        """A ZIP with the original file in it. Nothing if the activity has no file, such as one typed into Connect."""
         response = await self._get(f"{FILE_PATH}/{activity_id}")
         if response.status_code in (400, 404):
             return None

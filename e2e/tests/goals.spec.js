@@ -7,7 +7,7 @@ function londonTime(yearsAgo = 0) {
   return `${year}${yearsAgo ? "-06-15" : now.slice(4, 10)}T00:00:00`;
 }
 
-test("a ride counts towards its goals", async ({ page, api }) => {
+test("an activity counts towards its goals", async ({ page, api }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Set a goal" }).click();
   const week = page.getByRole("group", { name: "Each week" });
@@ -20,13 +20,13 @@ test("a ride counts towards its goals", async ({ page, api }) => {
   await page.goto("/");
   await expect(page.getByText("1 ride to go")).toBeVisible();
   await expect(page.getByText("10.0 km to go")).toBeVisible();
-  const bar = page.getByRole("progressbar", { name: "This week, distance" });
+  const bar = page.getByRole("progressbar", { name: "This week, distance of rides" });
   await expect(bar).toHaveJSProperty("position", 20 / 30);
 
   await api.add({ local_start: londonTime(), distance: 20000 });
   await page.reload();
   await expect(page.getByText("✓ Goal met")).toHaveCount(2);
-  await expect(page.locator(".ride-item")).toHaveCount(2);
+  await expect(page.locator(".activity-item")).toHaveCount(2);
 
   await page.goto("/goals");
   await week.getByLabel("Rides").fill("");
@@ -56,13 +56,13 @@ test("goals in miles can be met exactly", async ({ page, api }) => {
 
   // Editing something else doesn't round the distance.
   const before = (await api.add({ local_start: londonTime(1), distance: 20000 })).id;
-  await page.goto(`/rides/${before}`);
+  await page.goto(`/activities/${before}`);
   await page.getByRole("button", { name: "Edit" }).click();
   await page.getByLabel("Name").fill("Renamed");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("heading", { name: "Renamed" })).toBeVisible();
-  const ride = (await api.rides()).find(({ id }) => id === before);
-  expect([ride.name, ride.distance, ride.moving_time]).toEqual(["Renamed", 20000, 3600]);
+  const activity = (await api.activities()).find(({ id }) => id === before);
+  expect([activity.name, activity.distance, activity.moving_time]).toEqual(["Renamed", 20000, 3600]);
 });
 
 test("past periods are listed", async ({ page, api }) => {
@@ -71,4 +71,23 @@ test("past periods are listed", async ({ page, api }) => {
   const lastYear = londonTime(1).slice(0, 4);
   const row = page.getByRole("row", { name: new RegExp(`^${lastYear}`) });
   await expect(row).toContainText("42.0 km");
+});
+
+test("each sport has its own goals", async ({ page, api }) => {
+  await api.add({ sport: "running", local_start: londonTime(), distance: 5000 });
+  await page.goto("/goals");
+  await expect(page.getByRole("link", { name: "Running" })).toHaveAttribute("aria-current", "page");
+  const week = page.getByRole("group", { name: "Each week" });
+  await week.getByLabel("Runs").fill("2");
+  await page.getByRole("button", { name: "Save goals" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  await page.getByRole("link", { name: "Cycling" }).click();
+  await expect(week.getByLabel("Rides")).toHaveValue("");
+
+  await page.goto("/");
+  await expect(page.getByText("1 run to go")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Cycling" })).toHaveCount(0);
+  await api.add({ local_start: londonTime(), distance: 20000 });
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Cycling" })).toContainText("20.0 km");
 });

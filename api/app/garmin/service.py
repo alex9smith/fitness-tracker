@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.garmin.models import GarminConnection
 from app.garmin.schemas import GarminStatus, NewConnection
-from app.garmin.sync import Synchroniser
+from app.garmin.sync import Synchroniser, find_unfinished
 from app.users.models import User
 from app.users.service import today
 
@@ -30,8 +30,8 @@ async def get_status(session: AsyncSession, sync: Synchroniser, user: User) -> G
     return GarminStatus(
         connected=True,
         syncing=sync.is_running(user.id),
-        rides_added=sync.added.get(user.id, 0),
-        importing_history=connection.history_offset is not None,
+        activities_added=sync.added.get(user.id, 0),
+        importing_history=bool(find_unfinished(connection)),
         needs_new_key=connection.key_rejected,
         key_expires_on=connection.key_expires_on,
         key_days_left=connection.key_expires_on and (connection.key_expires_on - today(user)).days,
@@ -62,7 +62,7 @@ async def connect(session: AsyncSession, sync: Synchroniser, user: User, new: Ne
 
 
 async def disconnect(session: AsyncSession, sync: Synchroniser, user: User) -> None:
-    """Forgets the key. The rides stay."""
+    """Forgets the key. The activities stay."""
     await sync.stop(user.id)
     connection = await find_connection(session, user)
     if connection:

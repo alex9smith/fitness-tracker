@@ -2,7 +2,7 @@ import { expect, test } from "./fixtures.js";
 
 test("bikes and their parts", async ({ page, api }) => {
   await api.add({ name: "Old ride", local_start: "2026-01-05T10:00:00", distance: 50000 });
-  await page.goto("/rides");
+  await page.goto("/activities");
   await page.getByRole("link", { name: "Bikes" }).click();
   await page.getByRole("button", { name: "Add a bike" }).click();
   await page.getByLabel("Name").fill("Road bike");
@@ -27,8 +27,8 @@ test("bikes and their parts", async ({ page, api }) => {
   await expect(bike).toContainText("0.0 km of 40.0 km");
   await expect(bike.getByText("Due now")).toHaveCount(0);
 
-  const [{ id }] = await api.rides();
-  await page.goto(`/rides/${id}`);
+  const [{ id }] = await api.activities();
+  await page.goto(`/activities/${id}`);
   await expect(page.getByText(/· Road bike/)).toBeVisible();
   await page.getByRole("button", { name: "Edit" }).click();
   await page.getByLabel(/^Bike/).selectOption("None");

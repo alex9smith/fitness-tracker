@@ -1,4 +1,5 @@
-import { formatCount, formatDistance } from "../../services/format";
+import { formatDistance } from "../../services/format";
+import { countOf, sports } from "../../services/sports";
 import { useUser } from "../Layout/Layout";
 
 import "./GoalProgress.css";
@@ -10,7 +11,7 @@ export function isMet(value, target) {
   return value >= target - (target > 1000 ? 1 : 0);
 }
 
-function GoalProgress({ goals }) {
+function GoalProgress({ sport, goals }) {
   const { period, current, days_left: daysLeft } = goals;
   const { units } = useUser();
   const inUnits = (metres) => formatDistance(metres, units);
@@ -23,15 +24,15 @@ function GoalProgress({ goals }) {
         </span>
       </div>
       <Bar
-        label={`${titles[period]}, rides`}
-        value={current.rides}
-        target={current.rides_target}
-        text={formatCount(current.rides, "ride")}
-        targetText={String(current.rides_target)}
-        left={formatCount(current.rides_target - current.rides, "ride")}
+        label={`${titles[period]}, ${sports[sport].many}`}
+        value={current.activities}
+        target={current.activities_target}
+        text={countOf(sport, current.activities)}
+        targetText={String(current.activities_target)}
+        left={countOf(sport, current.activities_target - current.activities)}
       />
       <Bar
-        label={`${titles[period]}, distance`}
+        label={`${titles[period]}, distance of ${sports[sport].many}`}
         value={current.distance}
         target={current.distance_target}
         text={inUnits(current.distance)}

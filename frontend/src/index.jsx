@@ -5,7 +5,8 @@ import { RouterProvider } from "react-router/dom";
 import "@fontsource-variable/figtree";
 import "./index.css";
 
-import AddRide from "./components/AddRide/AddRide";
+import AddActivity from "./components/AddActivity/AddActivity";
+import addActivityLoader from "./components/AddActivity/loader";
 import Bikes from "./components/Bikes/Bikes";
 import bikesLoader from "./components/Bikes/loader";
 import Goals from "./components/Goals/Goals";
@@ -18,10 +19,10 @@ import Layout from "./components/Layout/Layout";
 import layoutLoader from "./components/Layout/loader";
 import LoadError from "./components/LoadError/LoadError";
 import NotFound from "./components/NotFound/NotFound";
-import Ride from "./components/Ride/Ride";
-import rideLoader from "./components/Ride/loader";
-import Rides from "./components/Rides/Rides";
-import ridesLoader from "./components/Rides/loader";
+import Activity from "./components/Activity/Activity";
+import activityLoader from "./components/Activity/loader";
+import Activities from "./components/Activities/Activities";
+import activitiesLoader from "./components/Activities/loader";
 import Settings from "./components/Settings/Settings";
 import settingsLoader from "./components/Settings/loader";
 import Stats from "./components/Stats/Stats";
@@ -39,13 +40,13 @@ const router = createBrowserRouter([
         loader: layoutLoader,
         children: [
           { path: "/", element: <Home />, loader: homeLoader },
-          { path: "rides", element: <Rides />, loader: ridesLoader },
-          { path: "rides/:rideId", element: <Ride />, loader: rideLoader },
+          { path: "activities", element: <Activities />, loader: activitiesLoader },
+          { path: "activities/:activityId", element: <Activity />, loader: activityLoader },
           { path: "bikes", element: <Bikes />, loader: bikesLoader },
           { path: "heatmap", element: <Heatmap />, loader: heatmapLoader },
           { path: "goals", element: <Goals />, loader: goalsLoader },
           { path: "stats", element: <Stats />, loader: statsLoader },
-          { path: "add", element: <AddRide /> },
+          { path: "add", element: <AddActivity />, loader: addActivityLoader },
           { path: "settings", element: <Settings />, loader: settingsLoader },
         ],
       },

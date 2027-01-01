@@ -3,8 +3,10 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.sports import SportName
+
 Period = Literal["week", "month", "year"]
-Metric = Literal["rides", "distance"]
+Metric = Literal["activities", "distance"]
 
 
 class Progress(BaseModel):
@@ -12,8 +14,8 @@ class Progress(BaseModel):
 
     first_day: date
     last_day: date
-    rides: int
-    rides_target: float | None
+    activities: int
+    activities_target: float | None
     # In metres.
     distance: float
     distance_target: float | None
@@ -28,6 +30,13 @@ class PeriodGoals(BaseModel):
     past: list[Progress]
 
 
+class SportGoals(BaseModel):
+    sport: SportName
+    # Whether the user has done this sport, or has a goal for it.
+    is_used: bool
+    periods: list[PeriodGoals]
+
+
 class GoalStreak(BaseModel):
     """How many periods in a row met the goal they had."""
 
@@ -40,5 +49,5 @@ class GoalStreak(BaseModel):
 class GoalChange(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    # A number of rides, or metres. Null removes the goal.
+    # A number of activities, or metres. Null removes the goal.
     target: Annotated[float, Field(gt=0, le=1_000_000_000, allow_inf_nan=False)] | None

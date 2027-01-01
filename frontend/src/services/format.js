@@ -53,6 +53,24 @@ export function formatSpeed(speed, units) {
     : `${number(toSpeed(speed, units), 1)} ${speedUnit(units)}`;
 }
 
+// Slower than this is standing still, which has no useful pace.
+const SLOWEST = 0.5;
+
+// Seconds for each kilometre or mile.
+export function toPace(metresPerSecond, units) {
+  return metresPerSecond < SLOWEST ? null : METRES[units] / metresPerSecond;
+}
+
+export function formatMinutes(seconds) {
+  const whole = Math.round(seconds);
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+}
+
+export function formatPace(speed, units) {
+  const pace = speed === null ? null : toPace(speed, units);
+  return pace === null ? NOTHING : `${formatMinutes(pace)} /${units}`;
+}
+
 export function formatHeight(metres, units) {
   return metres === null
     ? NOTHING
@@ -93,6 +111,10 @@ export function formatDay(time) {
     hour: "2-digit",
     minute: "2-digit",
   });
+}
+
+export function capitalise(text) {
+  return text[0].toUpperCase() + text.slice(1);
 }
 
 export function formatCount(count, singular, plural = `${singular}s`) {

@@ -2,7 +2,7 @@ import { expect, test } from "./fixtures.js";
 
 test("totals, records and streaks", async ({ page, api }) => {
   await page.goto("/stats");
-  await expect(page.getByText(/once you add a ride/)).toBeVisible();
+  await expect(page.getByText(/once you add an activity/)).toBeVisible();
 
   await api.add({ name: "Long one", local_start: "2024-05-05T10:00:00", distance: 80000, moving_time: 14400 });
   await api.add({ name: "Quick one", local_start: "2023-03-05T10:00:00", distance: 30000 });

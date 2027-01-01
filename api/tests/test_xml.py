@@ -5,11 +5,11 @@ import pytest
 
 from app.imports.file import find_kind, parse_file
 from app.imports.parsed import ImportFailed
-from tests.test_rides import URL, add, upload
+from tests.test_activities import URL, add, upload
 
 GPX_START = """<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1" xmlns:x="http://www.garmin.com/xmlschemas/TrackPointExtension/v1">
-<trk><name>Ride</name><type>{sport}</type><trkseg>"""
+<trk><name>Activity</name><type>{sport}</type><trkseg>"""
 # Going north at about 5 metres a second.
 STEP = 5 / 111_195
 
@@ -50,34 +50,52 @@ def make_tcx(sport="Biking", position=True):
 
 
 def test_gpx():
-    ride = parse_file(make_gpx())
-    assert ride.started_at.isoformat() == "2026-06-10T07:30:00+00:00"
-    assert (ride.duration, ride.indoor, ride.local_start) == (120, False, None)
-    assert ride.distance == pytest.approx(500, abs=2)
+    activity = parse_file(make_gpx())
+    assert activity.started_at.isoformat() == "2026-06-10T07:30:00+00:00"
+    assert (activity.duration, activity.indoor, activity.local_start) == (120, False, None)
+    assert activity.distance == pytest.approx(500, abs=2)
     # Speeds are worked out over a few seconds, so the edges of the stop aren't exact.
-    assert ride.moving_time == pytest.approx(100, abs=7)
-    assert ride.max_speed == pytest.approx(5, abs=0.1)
-    assert ride.ascent == pytest.approx(10, abs=3)
-    assert (ride.average_heart_rate, ride.max_heart_rate) == (105, 110)
-    assert (ride.average_cadence, ride.average_power) == (80, 200)
-    assert ride.streams.speed[70] == pytest.approx(0, abs=0.01)
-    assert len(ride.route) == 80
-    assert ride.path
+    assert activity.moving_time == pytest.approx(100, abs=7)
+    assert activity.max_speed == pytest.approx(5, abs=0.1)
+    assert activity.ascent == pytest.approx(10, abs=3)
+    assert (activity.average_heart_rate, activity.max_heart_rate) == (105, 110)
+    assert (activity.average_cadence, activity.average_power) == (80, 200)
+    assert activity.streams.speed[70] == pytest.approx(0, abs=0.01)
+    assert len(activity.thumbnail) == 80
+    assert activity.path
 
 
 def test_tcx():
-    ride = parse_file(make_tcx())
-    assert (ride.duration, ride.moving_time, ride.distance, ride.calories) == (58, 50, 348, 20)
-    assert (ride.max_speed, ride.average_heart_rate, ride.average_power, ride.indoor) == (6, 120, 150, False)
-    assert ride.ascent is None
+    activity = parse_file(make_tcx())
+    assert (activity.duration, activity.moving_time, activity.distance, activity.calories) == (58, 50, 348, 20)
+    assert (activity.max_speed, activity.average_heart_rate, activity.average_power, activity.indoor) == (
+        6,
+        120,
+        150,
+        False,
+    )
+    assert activity.ascent is None
     indoor = parse_file(make_tcx(position=False))
-    assert (indoor.indoor, indoor.route, indoor.streams.latitude, indoor.distance) == (True, None, None, 348)
+    assert (indoor.indoor, indoor.thumbnail, indoor.streams.latitude, indoor.distance) == (True, None, None, 348)
+
+
+@pytest.mark.parametrize(
+    ("sport", "expected"), [("trail_running", "running"), ("Ride", "cycling"), ("Other", None), ("9", None)]
+)
+def test_sports(sport, expected):
+    assert parse_file(make_gpx(sport=sport)).sport == parse_file(make_tcx(sport=sport)).sport == expected
+
+
+async def test_sport_for_files_that_dont_say(client):
+    files = {"file": ("a.gpx", make_gpx(sport=""))}
+    run = await client.post(f"{URL}/upload", files=files, data={"sport": "running"})
+    assert run.json()["sport"] == "running"
 
 
 def test_points_far_apart():
-    ride = parse_file(make_gpx(range(0, 121, 30)))
-    assert ride.streams.speed is None
-    assert ride.moving_time == 120
+    activity = parse_file(make_gpx(range(0, 121, 30)))
+    assert activity.streams.speed is None
+    assert activity.moving_time == 120
 
 
 @pytest.mark.parametrize("encoding", ["utf-8-sig", "utf-8"])
@@ -89,10 +107,10 @@ def test_kinds(encoding):
 @pytest.mark.parametrize(
     ("data", "message"),
     [
-        (make_gpx(sport="running"), "isn't a bike ride"),
-        (make_tcx(sport="Running"), "isn't a bike ride"),
+        (make_gpx(sport="hiking"), "isn't a ride or run"),
+        (make_tcx(sport="Swimming"), "isn't a ride or run"),
         (make_gpx(time=False), "planned route"),
-        (make_gpx(range(1)), "no ride"),
+        (make_gpx(range(1)), "no activity"),
         (make_gpx()[:-20], "couldn't be read"),
         (b"<html></html>", "couldn't be read"),
         (b'<!DOCTYPE gpx [<!ENTITY a "aaaa">]>' + b"<gpx>&a;</gpx>", "couldn't be read"),
@@ -109,16 +127,16 @@ async def test_upload_and_download(client):
     await client.patch("/api/v1/me", json={"timezone": "Europe/London"})
     packed = io.BytesIO()
     with zipfile.ZipFile(packed, "w") as archive:
-        archive.writestr("ride.gpx", make_gpx())
-    ride = (await upload(client, packed.getvalue())).json()
-    assert ride["local_start"] == "2026-06-10T08:30:00"
-    file = await client.get(f"{URL}/{ride['id']}/file")
+        archive.writestr("activity.gpx", make_gpx())
+    activity = (await upload(client, packed.getvalue())).json()
+    assert activity["local_start"] == "2026-06-10T08:30:00"
+    file = await client.get(f"{URL}/{activity['id']}/file")
     assert file.content == make_gpx()
     assert file.headers["content-disposition"].endswith('.gpx"')
     assert "already have" in (await upload(client, make_gpx())).json()["detail"]
 
 
-async def test_the_same_ride_as_another_kind_of_file(client):
+async def test_the_same_activity_as_another_kind_of_file(client):
     # The FIT file is from the same time.
     fit = (await upload(client)).json()
     response = await upload(client, make_tcx())

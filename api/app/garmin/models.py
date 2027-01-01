@@ -1,7 +1,8 @@
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, Text
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base, Timestamped
@@ -22,14 +23,15 @@ class GarminConnection(Timestamped, Base):
     last_error: Mapped[str | None] = mapped_column(Text)
     # Garmin asked for no more requests before this.
     paused_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # How far down Garmin's list of old rides the import is. Empty once it has reached the end.
-    history_offset: Mapped[int | None] = mapped_column(Integer, server_default="0")
+    # How far down Garmin's list of old activities the import is, for each sport. Null once it has reached the end.
+    # A sport that isn't here hasn't started, so adding one to the app gets its history too.
+    history: Mapped[dict[str, int | None]] = mapped_column(JSONB, server_default="{}")
 
 
-class SkippedGarminRide(Base):
-    """A ride that syncs leave alone: one that the user deleted here, or that can't be added."""
+class SkippedGarminActivity(Base):
+    """An activity that syncs leave alone: one that the user deleted here, or that can't be added."""
 
-    __tablename__ = "skipped_garmin_rides"
+    __tablename__ = "skipped_garmin_activities"
 
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     garmin_id: Mapped[str] = mapped_column(Text, primary_key=True)

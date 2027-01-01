@@ -1,0 +1,11 @@
+.activity-charts-where {
+  font-size: 14px;
+}
+.activity-charts-title {
+  font-size: 15px;
+}
+.activity-chart {
+  /* Lets it get narrower with the window. */
+  min-width: 0;
+  overflow: hidden;
+}

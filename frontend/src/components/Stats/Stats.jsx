@@ -1,14 +1,18 @@
 import { useState } from "react";
 import { Link, useLoaderData } from "react-router";
 import {
+  capitalise,
   formatCount,
   formatDistance,
   formatDuration,
   formatHeight,
   formatLocal,
+  formatPace,
   formatSpeed,
 } from "../../services/format";
+import { sports } from "../../services/sports";
 import { useUser } from "../Layout/Layout";
+import SportTabs from "../SportTabs/SportTabs";
 
 import "./Stats.css";
 
@@ -16,21 +20,23 @@ const records = {
   distance: ["Longest distance", formatDistance],
   moving_time: ["Longest time", formatDuration],
   ascent: ["Most climbing", formatHeight],
-  average_speed: ["Fastest average", formatSpeed],
-  max_speed: ["Top speed", formatSpeed],
+  average_speed: ["Fastest average", formatSpeed, formatPace],
+  max_speed: ["Top speed", formatSpeed, formatPace],
 };
-const metrics = { rides: "rides", distance: "distance" };
 
 function Stats() {
-  const stats = useLoaderData();
+  const { stats, done, current } = useLoaderData();
+  const { one, many, usesPace } = sports[current];
   const { units } = useUser();
+  const tabs = done.length > 1 && <SportTabs keys={done} current={current} />;
   if (!stats.years.length) {
     return (
       <div className="stack">
         <h1>Stats</h1>
+        {tabs}
         <p>
           Your totals and records show here once you{" "}
-          <Link to="/add">add a ride</Link>.
+          <Link to="/add">add an activity</Link>.
         </p>
       </div>
     );
@@ -39,46 +45,48 @@ function Stats() {
   return (
     <div className="stack">
       <h1>Stats</h1>
-      <Months years={stats.years} units={units} />
+      {tabs}
+      <Months key={current} years={stats.years} units={units} />
       <div className="stats-columns">
         <section className="panel stack">
           <h2>Records</h2>
           <ul className="stats-list">
             {stats.records.map((record) => {
-              const [label, format] = records[record.kind];
+              const [label, format, paceFormat] = records[record.kind];
+              const show = (usesPace && paceFormat) || format;
               return (
                 <li key={record.kind}>
                   <span>
-                    {label}
+                    {usesPace && record.kind === "max_speed" ? "Fastest pace" : label}
                     <br />
-                    <Link to={`/rides/${record.ride_id}`}>{record.name}</Link>
+                    <Link to={`/activities/${record.activity_id}`}>{record.name}</Link>
                     <span className="muted">
                       {" · "}
                       {formatLocal(record.local_start, { dateStyle: "medium" })}
                     </span>
                   </span>
-                  <strong>{format(record.value, units)}</strong>
+                  <strong>{show(record.value, units)}</strong>
                 </li>
               );
             })}
           </ul>
           <span className="muted">
-            Speeds are from outdoor rides, and the average from ones of at least{" "}
-            {formatDistance(10000, units)}.
+            Speeds are from outdoor {many}, and the average from ones of at least{" "}
+            {formatDistance(stats.speed_record_distance, units)}.
           </span>
         </section>
         <section className="panel stack">
           <h2>Streaks</h2>
           <ul className="stats-list">
             <Streak
-              label="Riding every week"
+              label={`A ${one} every week`}
               period="week"
               streak={stats.weeks}
             />
             {stats.goals.map((goal) => (
               <Streak
                 key={`${goal.period} ${goal.metric}`}
-                label={`Goal for ${metrics[goal.metric]} each ${goal.period}`}
+                label={`Goal for ${goal.metric === "distance" ? "distance" : many} each ${goal.period}`}
                 period={goal.period}
                 streak={goal}
               />
@@ -86,7 +94,7 @@ function Stats() {
           </ul>
         </section>
       </div>
-      <Years {...stats} units={units} />
+      <Years {...stats} noun={capitalise(many)} units={units} />
     </div>
   );
 }
@@ -158,11 +166,11 @@ function Months({ years, units }) {
   );
 }
 
-function Years({ years, totals, units }) {
+function Years({ years, totals, noun, units }) {
   const row = (name, total) => (
     <tr key={name}>
       <th scope="row">{name}</th>
-      <td>{total.rides}</td>
+      <td>{total.activities}</td>
       <td>{formatDistance(total.distance, units)}</td>
       <td>{formatDuration(total.moving_time)}</td>
       <td>{formatHeight(total.ascent, units)}</td>
@@ -175,7 +183,7 @@ function Years({ years, totals, units }) {
         <thead>
           <tr>
             <th scope="col">Year</th>
-            <th scope="col">Rides</th>
+            <th scope="col">{noun}</th>
             <th scope="col">Distance</th>
             <th scope="col">Time</th>
             <th scope="col">Climbing</th>

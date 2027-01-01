@@ -19,7 +19,7 @@ class Bike(Timestamped, Base):
     name: Mapped[str] = mapped_column(Text)
     # Metres ridden that aren't in the app.
     distance_before: Mapped[float] = mapped_column(Double, server_default="0")
-    # New outdoor rides get this bike.
+    # New outdoor activities get this bike.
     is_default: Mapped[bool] = mapped_column(server_default=false())
 
 
@@ -35,7 +35,7 @@ class BikePart(Timestamped, Base):
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, server_default=text("gen_random_uuid()"))
     bike_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("bikes.id", ondelete="CASCADE"))
     name: Mapped[str] = mapped_column(Text)
-    # When it was new, or last done. Its distance is from the rides on or after this day.
+    # When it was new, or last done. Its distance is from the activities on or after this day.
     since: Mapped[date] = mapped_column(Date)
     # Metres between each time it needs doing. Empty only counts the distance.
     every: Mapped[float | None] = mapped_column(Double)

@@ -1,7 +1,7 @@
 import pytest
 
-from tests.test_rides import URL as RIDES
-from tests.test_rides import add, upload
+from tests.test_activities import URL as ACTIVITIES
+from tests.test_activities import add, upload
 
 URL = "/api/v1/bikes"
 
@@ -63,12 +63,12 @@ async def test_give_a_bike_the_rides_without_one(client):
 async def test_change_a_rides_bike(client):
     bike = await add_bike(client)
     ride = await add(client)
-    url = f"{RIDES}/{ride['id']}"
+    url = f"{ACTIVITIES}/{ride['id']}"
     assert (await client.patch(url, json={"bike_id": None})).json()["bike_id"] is None
     assert (await client.patch(url, json={"bike_id": bike["id"]})).json()["bike_id"] == bike["id"]
     assert (await client.patch(url, json={"name": "New"})).json()["bike_id"] == bike["id"]
     recorded = (await upload(client)).json()
-    assert (await client.patch(f"{RIDES}/{recorded['id']}", json={"bike_id": None})).json()["bike_id"] is None
+    assert (await client.patch(f"{ACTIVITIES}/{recorded['id']}", json={"bike_id": None})).json()["bike_id"] is None
 
 
 async def test_deleting_a_bike_keeps_its_rides(client):
@@ -76,7 +76,7 @@ async def test_deleting_a_bike_keeps_its_rides(client):
     await add_part(client, bike)
     ride = await add(client)
     assert (await client.delete(f"{URL}/{bike['id']}")).json()["bikes"] == []
-    assert (await client.get(f"{RIDES}/{ride['id']}")).json()["bike_id"] is None
+    assert (await client.get(f"{ACTIVITIES}/{ride['id']}")).json()["bike_id"] is None
 
 
 async def test_bikes_are_private(client, make_client):
@@ -93,7 +93,7 @@ async def test_bikes_are_private(client, make_client):
         await other.post(f"{url}/parts", json={"name": "Chain", "since": "2026-06-05"}),
         await other.patch(f"{URL}/parts/{part['id']}", json={"name": "Mine"}),
         await other.delete(f"{URL}/parts/{part['id']}"),
-        await other.patch(f"{RIDES}/{(await add(other))['id']}", json={"bike_id": bike["id"]}),
+        await other.patch(f"{ACTIVITIES}/{(await add(other))['id']}", json={"bike_id": bike["id"]}),
     ]
     assert [response.status_code for response in responses] == [404] * 7
     assert (await get(client))["bikes"][0]["parts"] == [{**part, "distance": 20000}]
@@ -104,3 +104,15 @@ async def test_bad_part(client, values):
     bike = await add_bike(client)
     part = {"name": "Chain", "since": "2026-06-05", **values}
     assert (await client.post(f"{URL}/{bike['id']}/parts", json=part)).status_code == 422
+
+
+async def test_runs_have_no_bike(client):
+    bike = await add_bike(client)
+    run = await add(client, sport="running")
+    assert run["bike_id"] is None
+    url = f"{ACTIVITIES}/{run['id']}"
+    assert (await client.patch(url, json={"bike_id": bike["id"]})).json()["bike_id"] is None
+    assert (await get(client))["rides_without_bike"] == 0
+    ride = await add(client)
+    url = f"{ACTIVITIES}/{ride['id']}"
+    assert (await client.patch(url, json={"sport": "running"})).json()["bike_id"] is None

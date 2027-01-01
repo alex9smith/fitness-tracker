@@ -11,15 +11,16 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
+from app.activities.models import Activity, ActivityFile
 from app.bikes.service import get_bikes
 from app.goals.service import get_all_goals
 from app.imports.file import find_kind
-from app.rides.models import Ride, RideFile
 from app.users.models import User
 
-RIDE_COLUMNS = [
+ACTIVITY_COLUMNS = [
     "id",
     "source",
+    "sport",
     "name",
     "notes",
     "indoor",
@@ -39,10 +40,11 @@ RIDE_COLUMNS = [
 ]
 README = """Your data from Fitness tracker.
 
-- rides.csv, goals.csv, bikes.csv and parts.csv open in any spreadsheet.
-- rides has the original file of each ride that had one. Their names start with the ride's date and end with its ID.
+- activities.csv, goals.csv, bikes.csv and parts.csv open in any spreadsheet.
+- activities has the original file of each activity that had one. Their names start with its date and end with its ID.
 
 Distances and climbing are in metres, times in seconds and speeds in metres per second.
+The cadence of a run is the steps of one foot in a minute.
 Your Garmin key isn't included.
 """
 
@@ -61,7 +63,7 @@ def protect(value: object) -> object:
 
 
 async def make_export(session: AsyncSession, user: User) -> IO[bytes]:
-    """A ZIP file. It's on the disk, because years of rides wouldn't fit in memory. Closing it deletes it."""
+    """A ZIP file. It's on the disk, because years of activities wouldn't fit in memory. Closing it deletes it."""
     output = tempfile.TemporaryFile()  # noqa: SIM115
     try:
         await write_export(session, user, output)
@@ -73,15 +75,20 @@ async def make_export(session: AsyncSession, user: User) -> IO[bytes]:
 
 
 async def write_export(session: AsyncSession, user: User, output: IO[bytes]) -> None:
-    rides = (await session.scalars(select(Ride).where(Ride.user_id == user.id).order_by(Ride.local_start))).all()
+    activities = (
+        await session.scalars(select(Activity).where(Activity.user_id == user.id).order_by(Activity.local_start))
+    ).all()
     bikes = (await get_bikes(session, user)).bikes
     bike_names = {bike.id: bike.name for bike in bikes}
     goals = await get_all_goals(session, user)
     with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("README.txt", README)
-        rows = ([*(getattr(ride, name) for name in RIDE_COLUMNS), bike_names.get(ride.bike_id)] for ride in rides)
-        archive.writestr("rides.csv", make_csv([*RIDE_COLUMNS, "bike"], rows))
-        columns = ["period", "metric", "starts_on", "target"]
+        rows = (
+            [*(getattr(activity, name) for name in ACTIVITY_COLUMNS), bike_names.get(activity.bike_id)]
+            for activity in activities
+        )
+        archive.writestr("activities.csv", make_csv([*ACTIVITY_COLUMNS, "bike"], rows))
+        columns = ["sport", "period", "metric", "starts_on", "target"]
         archive.writestr("goals.csv", make_csv(columns, ([getattr(goal, name) for name in columns] for goal in goals)))
         columns = ["name", "distance_before", "distance", "rides"]
         archive.writestr("bikes.csv", make_csv(columns, ([getattr(bike, name) for name in columns] for bike in bikes)))
@@ -90,9 +97,9 @@ async def write_export(session: AsyncSession, user: User, output: IO[bytes]) -> 
         archive.writestr("parts.csv", make_csv(["bike", *columns], parts))
 
         # One at a time, because together they can be very large.
-        for ride in rides:
-            content = await session.scalar(select(RideFile.content).where(RideFile.ride_id == ride.id))
+        for activity in activities:
+            content = await session.scalar(select(ActivityFile.content).where(ActivityFile.activity_id == activity.id))
             if content:
-                name = f"rides/{ride.local_start:%Y-%m-%d} {ride.id}.{find_kind(content)}"
+                name = f"activities/{activity.local_start:%Y-%m-%d} {activity.id}.{find_kind(content)}"
                 # Compressing is slow enough to hold up other requests.
                 await run_in_threadpool(archive.writestr, name, content)

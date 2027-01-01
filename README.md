@@ -1,6 +1,6 @@
 # Fitness tracker
 
-A self-hosted website for tracking exercise. It's made for a few people who share one installation, and each person only sees their own rides.
+A self-hosted website for tracking rides and runs. It's made for a few people who share one installation, and each person only sees their own activities.
 
 One container runs a FastAPI application, which serves the API and a React / Vite single page application. Postgres stores the data.
 It's designed to run behind [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/access-controls/), which decides who can use it.
@@ -18,7 +18,7 @@ You need a server with Docker, a domain on Cloudflare, and a way for Cloudflare 
 
 Anyone the Access policy lets in gets an account on their first visit. There is no other login. The app refuses requests that don't have a valid Access token.
 
-**Whoever runs the server can read everyone's rides**, which show where people live and when they're out. Make sure everyone who uses it is happy with that.
+**Whoever runs the server can read everyone's activities**, which show where people live and when they're out. Make sure everyone who uses it is happy with that.
 
 ### Settings
 
@@ -29,40 +29,40 @@ Anyone the Access policy lets in gets an account on their first visit. There is 
 | `SECRET_KEY`            | At least 32 characters, such as from `openssl rand -hex 32`               |
 | `ACCESS_TEAM_DOMAIN`    | The Cloudflare Access team domain, such as `my-team.cloudflareaccess.com` |
 | `ACCESS_AUD`            | The audience (AUD) tag of the Access application in front of this one     |
-| `SYNC_INTERVAL_MINUTES` | Optional. How often to check Garmin for new rides. Defaults to 30         |
+| `SYNC_INTERVAL_MINUTES` | Optional. How often to check Garmin for new activities. Defaults to 30         |
 | `GARMIN_API_URL`        | Optional. Where to find Garmin's Personal API, if it moves                |
 | `MAP_STYLE_URL`         | Optional. The [MapLibre](https://maplibre.org) style for maps             |
 | `IMAGE_TAG`             | Optional. The image to run. Defaults to `main`                            |
 
-### Getting rides from Garmin
+### Getting activities from Garmin
+
+This is optional. Without it, people can add activities by hand, and upload FIT, GPX and TCX files.
 
 Each person connects their own Garmin account, in Settings. They need a key from [Garmin Connect's Personal API page](https://connect.garmin.com/app/settings/personalApiToken), which is free.
 
-The app then checks for new rides every 30 minutes, and **Update now** checks straight away. A ride has to reach Garmin Connect first, which happens when the bike computer syncs with a phone or Wi-Fi.
+The app then checks for new rides and runs every 30 minutes, and **Update now** checks straight away. An activity has to reach Garmin Connect first, which happens when the watch or bike computer syncs with a phone or Wi-Fi.
 
 - Keys last a year at most. The app shows a reminder 14 days before.
 - Garmin intends the Personal API for people's own data, and not for commercial applications. Read its terms when you make a key.
-- The app only reads rides, but the key can read other Garmin data too, such as sleep and heart rate. It's encrypted in the database, but **whoever runs the server could still use it**.
-
-Without a key, people can upload FIT, GPX and TCX files, and add rides by hand.
+- The app only reads activities, but the key can read other Garmin data too, such as sleep and heart rate. It's encrypted in the database, but **whoever runs the server could still use it**.
 
 ### On a phone
 
-The site can go on a phone's home screen, and then opens like an app. On an iPhone, open it in Safari and choose **Share**, then **Add to Home Screen**. On Android, open it in Chrome and choose **Add to Home screen** from the menu. An iPhone asks for a login again the first time. The app needs a connection, and keeps no rides on the phone.
+The site can go on a phone's home screen, and then opens like an app. On an iPhone, open it in Safari and choose **Share**, then **Add to Home Screen**. On Android, open it in Chrome and choose **Add to Home screen** from the menu. An iPhone asks for a login again the first time. The app needs a connection, and keeps no activities on the phone.
 
 ### Maps
 
-Maps come from [OpenFreeMap](https://openfreemap.org) by default, which is free and needs no key. Each person's browser asks it for the area around the ride they're looking at, so it can tell roughly where that is. Set `MAP_STYLE_URL` to use another provider, or your own.
+Maps come from [OpenFreeMap](https://openfreemap.org) by default, which is free and needs no key. Each person's browser asks it for the area around the activity they're looking at, so it can tell roughly where that is. Set `MAP_STYLE_URL` to use another provider, or your own.
 
 ### Backups
 
-Everything is in the database, including the original ride files:
+Everything is in the database, including the original activity files:
 
 ```bash
 docker compose exec -T postgres pg_dump -U fitness -Fc fitness > fitness.dump
 ```
 
-Keep `SECRET_KEY` somewhere safe too, but not with the backups. Without it, a restored database still has every ride, but people have to add their Garmin keys again.
+Keep `SECRET_KEY` somewhere safe too, but not with the backups. Without it, a restored database still has every activity, but people have to add their Garmin keys again.
 
 ### Updating and rolling back
 
@@ -105,7 +105,7 @@ uv run pytest
 uv run ruff check . && uv run ruff format .
 ```
 
-The browser tests need Chrome, and use the app from the first command above. **They delete every ride and goal in it.**
+The browser tests need Chrome, and use the app from the first command above. **They delete every activity, goal and bike in it.**
 
 ```bash
 cd e2e
@@ -113,7 +113,11 @@ npm ci
 npm test
 ```
 
-**Never commit a real ride file.** It shows where someone lives. The tests make their own.
+**Never commit a real activity file.** It shows where someone lives. The tests make their own.
+
+### Adding a sport
+
+Add it to `api/app/sports.py` and `frontend/src/services/sports.js`. It then has its own goals, stats and filters, and comes from Garmin with its history. See `docs/adr/003_sports.md`.
 
 ### Changing the database
 

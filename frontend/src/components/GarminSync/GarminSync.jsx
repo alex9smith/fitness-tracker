@@ -7,7 +7,7 @@ import Icon from "../Icon/Icon";
 const SECONDS_BETWEEN_CHECKS = 2;
 const WARN_DAYS = 14;
 
-// When the app last looked for new rides, and a button to look now.
+// When the app last looked for new activities, and a button to look now.
 function GarminSync({ initial }) {
   const { revalidate } = useRevalidator();
   const [garmin, setGarmin] = useState(initial);
@@ -54,12 +54,12 @@ function GarminSync({ initial }) {
 
   function describe() {
     if (syncing) {
-      const added = garmin.rides_added
-        ? ` ${formatCount(garmin.rides_added, "ride")} so far.`
+      const added = garmin.activities_added
+        ? ` ${formatCount(garmin.activities_added, "activity", "activities")} so far.`
         : "";
       return garmin.importing_history
-        ? `Getting your rides from Garmin, which can take a while the first time.${added}`
-        : `Looking for new rides…${added}`;
+        ? `Getting your activities from Garmin, which can take a while the first time.${added}`
+        : `Looking for new activities…${added}`;
     }
     if (error) {
       return error;
@@ -68,8 +68,8 @@ function GarminSync({ initial }) {
       return garmin.last_error;
     }
     if (hasFinished) {
-      return garmin.rides_added
-        ? `${formatCount(garmin.rides_added, "new ride")}.`
+      return garmin.activities_added
+        ? `${formatCount(garmin.activities_added, "new activity", "new activities")}.`
         : "Up to date.";
     }
     return garmin.last_worked_at

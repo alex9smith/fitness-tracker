@@ -3,7 +3,7 @@ import { formatClock } from "../../services/format";
 
 import "./HeartRateZones.css";
 
-// Time in each zone. The first one in the list is below zone 1, and only shows if the ride has any.
+// Time in each zone. The first one in the list is below zone 1, and only shows if the activity has any.
 function HeartRateZones({ zones }) {
   const total = zones.reduce((sum, { seconds }) => sum + seconds, 0);
   return (

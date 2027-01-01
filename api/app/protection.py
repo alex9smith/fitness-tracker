@@ -40,7 +40,7 @@ class Protection:
                 headers = MutableHeaders(scope=message)
                 headers["Content-Security-Policy"] = CONTENT_POLICY
                 headers["X-Content-Type-Options"] = "nosniff"
-                # Keeps rides out of the browser's cache, which outlasts the login.
+                # Keeps activities out of the browser's cache, which outlasts the login.
                 headers.setdefault("Cache-Control", "no-store")
             await send(message)
 

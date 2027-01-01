@@ -12,6 +12,8 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app import frontend
+from app.activities.router import router as activities_router
+from app.activities.service import ActivityNotFound
 from app.auth import build_authenticator, check_origin
 from app.bikes.router import router as bikes_router
 from app.bikes.service import BikeNotFound
@@ -24,8 +26,6 @@ from app.garmin.sync import Synchroniser
 from app.goals.router import router as goals_router
 from app.logging import configure_logging
 from app.protection import Protection
-from app.rides.router import router as rides_router
-from app.rides.service import RideNotFound
 from app.stats.router import router as stats_router
 from app.users.dependencies import current_user
 from app.users.router import router as users_router
@@ -97,7 +97,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     app.add_exception_handler(RequestValidationError, invalid_request)
-    app.add_exception_handler(RideNotFound, not_found)
+    app.add_exception_handler(ActivityNotFound, not_found)
     app.add_exception_handler(BikeNotFound, not_found)
     app.add_api_route("/health", health, methods=["GET"], include_in_schema=False)
 
@@ -105,7 +105,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api = APIRouter(prefix="/api/v1", dependencies=[Depends(check_origin), Depends(current_user)])
     api.add_api_route("/config", config, methods=["GET"])
     api.include_router(users_router)
-    api.include_router(rides_router)
+    api.include_router(activities_router)
     api.include_router(goals_router)
     api.include_router(stats_router)
     api.include_router(bikes_router)

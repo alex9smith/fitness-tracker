@@ -2,7 +2,7 @@ import pytest
 
 from app import protection
 
-UPLOAD = "/api/v1/rides/upload"
+UPLOAD = "/api/v1/activities/upload"
 
 
 @pytest.fixture(autouse=True)
@@ -11,7 +11,7 @@ def small_limits(monkeypatch):
     monkeypatch.setattr(protection, "MAX_UPLOAD_SIZE", 2000)
 
 
-@pytest.mark.parametrize(("path", "size"), [("/api/v1/rides", 1001), (UPLOAD, 2001)])
+@pytest.mark.parametrize(("path", "size"), [("/api/v1/activities", 1001), (UPLOAD, 2001)])
 async def test_big_requests_are_refused_before_the_login(make_client, path, size):
     client = make_client(dev_user_email=None, access_team_domain="team.example.com", access_aud="aud")
     assert (await client.post(path, content=bytes(size))).status_code == 413
@@ -54,7 +54,7 @@ async def test_api_docs_are_only_for_development(client, make_client):
     ("site", "origin", "expected"),
     [
         # A proxy can change the host name, so the browser's own word comes first.
-        ("same-origin", "https://rides.example.com", 200),
+        ("same-origin", "https://activities.example.com", 200),
         ("cross-site", "http://test", 403),
         ("same-site", "http://other.test", 403),
         ("same-site", "http://localhost:3000", 200),

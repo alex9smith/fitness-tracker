@@ -6,7 +6,7 @@ import zlib
 from typing import Literal
 
 from app.imports.fit import parse_fit
-from app.imports.parsed import MAX_FILE_SIZE, UNREADABLE, ImportFailed, ParsedRide
+from app.imports.parsed import MAX_FILE_SIZE, UNREADABLE, ImportFailed, ParsedActivity
 from app.imports.xml import parse_xml
 
 EXTENSIONS = (".fit", ".gpx", ".tcx")
@@ -38,6 +38,9 @@ def find_kind(data: bytes) -> Literal["fit", "gpx", "tcx"]:
     return "tcx" if b"<TrainingCenterDatabase" in data[:2000] else "gpx"
 
 
-def parse_file(data: bytes) -> ParsedRide:
-    """Takes a few seconds for a long ride, so the server runs it in another process."""
-    return parse_fit(data) if find_kind(data) == "fit" else parse_xml(data)
+def parse_file(data: bytes, sport: str | None = None) -> ParsedActivity:
+    """The sport is for when something else already knows it.
+
+    Takes a few seconds for a long activity, so the server runs it in another process.
+    """
+    return parse_fit(data, sport) if find_kind(data) == "fit" else parse_xml(data, sport)

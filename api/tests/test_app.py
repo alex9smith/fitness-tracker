@@ -61,7 +61,7 @@ async def test_files_are_served_unchanged(frontend):
     assert (await client.get("/favicon.ico")).content == b"\x00icon"
 
 
-@pytest.mark.parametrize("path", ["/", "/index.html", "/rides/123", "/goals"])
+@pytest.mark.parametrize("path", ["/", "/index.html", "/activities/123", "/goals"])
 async def test_pages_get_the_frontend(frontend, path):
     response = await frontend().get(path)
     assert (response.status_code, response.text) == (200, "<html>app</html>")

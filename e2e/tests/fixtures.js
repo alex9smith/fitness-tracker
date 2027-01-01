@@ -1,12 +1,13 @@
 import { execFileSync } from "node:child_process";
 import { test as base, expect } from "@playwright/test";
+import { urls } from "../playwright.config.js";
 
 export { expect };
 
 const url = "/api/v1";
 
 // The same test files as the API tests use.
-export function makeFit(daysAgo = 0, serial = 1) {
+export function makeFit(daysAgo = 0, serial = 1, sport = "cycling") {
   return {
     name: "ride.fit",
     mimeType: "application/octet-stream",
@@ -14,12 +15,15 @@ export function makeFit(daysAgo = 0, serial = 1) {
       "../api/tests/fit_files.py",
       String(daysAgo),
       String(serial),
+      sport,
     ]),
   };
 }
 
 export const test = base.extend({
-  // Starts each test with no rides, goals or bikes.
+  baseURL: async ({}, use, { parallelIndex }) => use(urls[parallelIndex]),
+
+  // Starts each test with no activities, goals or bikes.
   api: [
     async ({ request }, use) => {
       const json = async (response) => {
@@ -27,17 +31,17 @@ export const test = base.extend({
         return response.status() === 204 ? null : response.json();
       };
       const api = {
-        rides: async () => (await json(await request.get(`${url}/rides`))).rides,
+        activities: async () => (await json(await request.get(`${url}/activities`))).activities,
         add: async (data) =>
           json(
-            await request.post(`${url}/rides`, {
-              data: { moving_time: 3600, allow_overlap: true, ...data },
+            await request.post(`${url}/activities`, {
+              data: { sport: "cycling", moving_time: 3600, allow_overlap: true, ...data },
             })
           ),
-        setGoal: async (period, metric, target) =>
-          json(await request.put(`${url}/goals/${period}/${metric}`, { data: { target } })),
+        setGoal: async (period, metric, target, sport = "cycling") =>
+          json(await request.put(`${url}/goals/${sport}/${period}/${metric}`, { data: { target } })),
         upload: async (file) =>
-          json(await request.post(`${url}/rides/upload`, { multipart: { file } })),
+          json(await request.post(`${url}/activities/upload`, { multipart: { file } })),
       };
       await json(
         await request.patch(`${url}/me`, {
@@ -45,13 +49,14 @@ export const test = base.extend({
         })
       );
       for (const period of ["week", "month", "year"]) {
-        for (const metric of ["rides", "distance"]) {
+        for (const metric of ["activities", "distance"]) {
           await api.setGoal(period, metric, null);
+          await api.setGoal(period, metric, null, "running");
         }
       }
-      for (let rides; (rides = await api.rides()).length; ) {
-        for (const { id } of rides) {
-          await json(await request.delete(`${url}/rides/${id}`));
+      for (let activities; (activities = await api.activities()).length; ) {
+        for (const { id } of activities) {
+          await json(await request.delete(`${url}/activities/${id}`));
         }
       }
       for (const { id } of (await json(await request.get(`${url}/bikes`))).bikes) {

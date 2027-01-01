@@ -3,10 +3,13 @@
 from dataclasses import dataclass, field
 from datetime import datetime
 
+from app.sports import SPORTS
+
 MAX_FILE_SIZE = 25 * 1024 * 1024
 # About 3 days, at one a second.
 MAX_RECORDS = 250_000
 UNREADABLE = "That file couldn't be read. It may be damaged, or not a FIT, GPX or TCX file."
+OTHER_SPORT = f"That file isn't a {' or '.join(sport.noun for sport in SPORTS.values())}."
 
 
 class ImportFailed(Exception):
@@ -15,7 +18,7 @@ class ImportFailed(Exception):
 
 @dataclass
 class Streams:
-    """Named like the columns of RideStreams."""
+    """Named like the columns of ActivityStreams."""
 
     time: list[int] = field(default_factory=list)
     latitude: list[float | None] | None = None
@@ -29,14 +32,16 @@ class Streams:
 
 
 @dataclass
-class ParsedRide:
-    """Named like the columns of Ride."""
+class ParsedActivity:
+    """Named like the columns of Activity."""
 
     started_at: datetime
     # Empty if the source doesn't say. The user's own timezone is used then.
     local_start: datetime | None
     duration: int
     moving_time: int
+    # Empty if the source doesn't say.
+    sport: str | None = None
     indoor: bool = False
     file_id: str | None = None
     distance: float | None = None
@@ -48,6 +53,6 @@ class ParsedRide:
     average_cadence: int | None = None
     average_power: int | None = None
     calories: int | None = None
-    route: list[list[float]] | None = None
+    thumbnail: list[list[float]] | None = None
     path: str | None = None
     streams: Streams | None = None

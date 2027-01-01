@@ -1,6 +1,7 @@
 """Makes FIT files for tests, because real ones show where someone lives.
 
 Run it with a number of days ago and a serial number to write a ride to standard output, which the browser tests do.
+Add running to write a run.
 It only needs Python itself.
 """
 
@@ -34,6 +35,7 @@ MESSAGES = {
             "max_speed": (15, UINT16),
             "avg_heart_rate": (16, UINT8),
             "max_heart_rate": (17, UINT8),
+            "avg_cadence": (18, UINT8),
             "total_ascent": (22, UINT16),
         },
     ),
@@ -51,8 +53,8 @@ MESSAGES = {
     ),
     "activity": (34, {"timestamp": (253, UINT32), "local_timestamp": (5, UINT32)}),
 }
-RUNNING, CYCLING = 1, 2
-INDOOR_CYCLING, ROAD = 6, 7
+RUNNING, CYCLING, SWIMMING = 1, 2, 5
+TREADMILL, INDOOR_CYCLING, ROAD = 1, 6, 7
 
 
 def crc(data):
@@ -100,7 +102,7 @@ def make_fit(
     session=True,
     pause=None,
 ):
-    """A ride round a circle in the sea, at about 8 m/s. A pause is (the minute it starts, its length in minutes)."""
+    """Goes round a circle in the sea, at about 8 m/s. A pause is (the minute it starts, its length in minutes)."""
     messages = [("file_id", {"type": 4, "serial_number": serial, "time_created": seconds(start)})]
     elapsed = minutes * 60
     moving = 0
@@ -136,6 +138,7 @@ def make_fit(
         "avg_heart_rate": 130 if heart_rate else None,
         "max_heart_rate": 150 if heart_rate else None,
         "total_ascent": 40,
+        "avg_cadence": 85 if sport == RUNNING else None,
     }
     if session:
         messages.append(("session", totals))
@@ -145,5 +148,6 @@ def make_fit(
 
 if __name__ == "__main__":
     days_ago, serial_number = int(sys.argv[1]), int(sys.argv[2])
-    ride_start = datetime.now(UTC).replace(microsecond=0) - timedelta(days=days_ago, hours=1)
-    sys.stdout.buffer.write(make_fit(start=ride_start, serial=serial_number, offset_hours=0))
+    activity_start = datetime.now(UTC).replace(microsecond=0) - timedelta(days=days_ago, hours=1)
+    chosen = {"sport": RUNNING, "sub_sport": None} if "running" in sys.argv else {}
+    sys.stdout.buffer.write(make_fit(start=activity_start, serial=serial_number, offset_hours=0, **chosen))

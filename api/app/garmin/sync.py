@@ -1,6 +1,6 @@
-"""Brings rides from Garmin Connect.
+"""Brings activities from Garmin Connect.
 
-Garmin can't tell the app about a new ride, so the app asks every half an hour, or when the user does.
+Garmin can't tell the app about a new activity, so the app asks every half an hour, or when the user does.
 It runs inside the web server, which has to be one process (see docs/adr/001_architecture.md).
 """
 
@@ -15,23 +15,30 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import InterfaceError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.garmin.client import Activity, GarminClient, GarminError, KeyRejected, RateLimited
+from app.activities.models import Activity
+from app.garmin.client import GarminActivity, GarminClient, GarminError, KeyRejected, RateLimited
 from app.garmin.keys import KeyBox, KeyUnreadable
-from app.garmin.models import GarminConnection, SkippedGarminRide
+from app.garmin.models import GarminConnection, SkippedGarminActivity
 from app.imports.parsed import ImportFailed
-from app.imports.service import read_file, save_ride
-from app.rides.models import Ride
+from app.imports.service import read_file, save_activity
+from app.sports import SPORTS
 from app.text import clean
 from app.users.models import User
 
 logger = logging.getLogger(__name__)
 
-# A bike computer can upload a ride long after it happened.
+# A bike computer or watch can upload an activity long after it happened.
 RECENT_DAYS = 30
 PAGE_SIZE = 50
-# Pages of old rides overlap, so that deleting one in Garmin Connect during the import can't hide another.
+# Pages of old activities overlap, so that deleting one in Garmin Connect during the import can't hide another.
 OVERLAP = 5
 SECONDS_BETWEEN_LOOKS = 60
+
+
+def find_unfinished(connection: GarminConnection) -> dict[str, int]:
+    """Where the import of old activities is, for the sports that still have some."""
+    offsets = {sport: connection.history.get(sport, 0) for sport in SPORTS}
+    return {sport: offset for sport, offset in offsets.items() if offset is not None}
 
 
 class Synchroniser:
@@ -49,7 +56,7 @@ class Synchroniser:
         self.url = url
         self.transport = transport
         self.tasks: dict[uuid.UUID, asyncio.Task] = {}
-        # Rides added by each user's current sync, or their last one since the server started.
+        # Activities added by each user's current sync, or their last one since the server started.
         self.added: dict[uuid.UUID, int] = {}
         self.failed: dict[uuid.UUID, int] = {}
 
@@ -112,7 +119,7 @@ class Synchroniser:
         try:
             await self._sync(user_id)
             failed = self.failed[user_id]
-            message = f"{failed} of your rides couldn't be added. The server's log says why." if failed else None
+            message = f"{failed} of your activities couldn't be added. The server's log says why." if failed else None
             result = {"last_worked_at": datetime.now(UTC), "last_error": message}
         except (KeyRejected, KeyUnreadable) as error:
             result = {"key_rejected": True, "last_error": str(error)}
@@ -123,10 +130,10 @@ class Synchroniser:
             result = {"last_error": str(error)}
         except Exception:
             logger.exception("A Garmin sync failed for user %s", user_id)
-            result = {"last_error": "Something went wrong while getting your rides. The app will try again."}
+            result = {"last_error": "Something went wrong while getting your activities. The app will try again."}
         await self._save(user_id, **result)
         outcome = result["last_error"] or "worked"
-        logger.info("Garmin sync for user %s added %d rides: %s", user_id, self.added[user_id], outcome)
+        logger.info("Garmin sync for user %s added %d activities: %s", user_id, self.added[user_id], outcome)
 
     async def _save(self, user_id: uuid.UUID, **values) -> None:
         async with self.sessions() as session:
@@ -139,33 +146,42 @@ class Synchroniser:
             connection = await session.get_one(GarminConnection, user_id)
             client = GarminClient(http, self.keys.decrypt(connection.encrypted_key))
             while True:
-                # Looks for new rides before each page of old ones, because importing years of rides takes a while.
+                # Looks for new activities before each page of old ones, because importing years of them takes a while.
                 since = datetime.now(UTC).date() - timedelta(days=RECENT_DAYS)
-                offset = 0
-                while True:
-                    page = await client.list_rides(offset=offset, limit=PAGE_SIZE, since=since)
-                    await self._import(session, client, user, page)
-                    if len(page) < PAGE_SIZE:
-                        break
-                    offset += PAGE_SIZE
+                for sport in SPORTS:
+                    offset = 0
+                    while True:
+                        page = await client.list_activities(sport, offset=offset, limit=PAGE_SIZE, since=since)
+                        await self._import(session, client, user, sport, page)
+                        if len(page) < PAGE_SIZE:
+                            break
+                        offset += PAGE_SIZE
 
-                if connection.history_offset is None:
+                unfinished = find_unfinished(connection)
+                if not unfinished:
                     return
-                page = await client.list_rides(offset=connection.history_offset, limit=PAGE_SIZE)
-                await self._import(session, client, user, page)
+                # Takes turns, so that the newest of every sport come first.
+                sport = min(unfinished, key=unfinished.get)
+                offset = unfinished[sport]
+                page = await client.list_activities(sport, offset=offset, limit=PAGE_SIZE)
+                await self._import(session, client, user, sport, page)
                 is_last = len(page) < PAGE_SIZE
-                connection.history_offset = None if is_last else connection.history_offset + PAGE_SIZE - OVERLAP
+                connection.history = {**connection.history, sport: None if is_last else offset + PAGE_SIZE - OVERLAP}
                 await session.commit()
 
-    async def _import(self, session: AsyncSession, client: GarminClient, user: User, page: list[Activity]) -> None:
+    async def _import(
+        self, session: AsyncSession, client: GarminClient, user: User, sport: str, page: list[GarminActivity]
+    ) -> None:
         ids = [str(activity.id) for activity in page]
         known = set(
-            await session.scalars(select(Ride.garmin_id).where(Ride.user_id == user.id, Ride.garmin_id.in_(ids)))
+            await session.scalars(
+                select(Activity.garmin_id).where(Activity.user_id == user.id, Activity.garmin_id.in_(ids))
+            )
         )
         known |= set(
             await session.scalars(
-                select(SkippedGarminRide.garmin_id).where(
-                    SkippedGarminRide.user_id == user.id, SkippedGarminRide.garmin_id.in_(ids)
+                select(SkippedGarminActivity.garmin_id).where(
+                    SkippedGarminActivity.user_id == user.id, SkippedGarminActivity.garmin_id.in_(ids)
                 )
             )
         )
@@ -175,47 +191,49 @@ class Synchroniser:
             if str(activity.id) in known:
                 continue
             try:
-                # Undoes only this ride if it fails.
+                # Undoes only this activity if it fails.
                 async with session.begin_nested():
-                    await self._import_one(session, client, user, activity)
+                    await self._import_one(session, client, user, sport, activity)
             except GarminError, OperationalError, InterfaceError:
-                # These would stop the other rides too.
+                # These would stop the other activities too.
                 raise
             except Exception:
-                logger.exception("Couldn't add Garmin ride %s", activity.id)
+                logger.exception("Couldn't add Garmin activity %s", activity.id)
                 self.failed[user.id] += 1
             await session.commit()
 
-    async def _import_one(self, session: AsyncSession, client: GarminClient, user: User, activity: Activity) -> None:
+    async def _import_one(
+        self, session: AsyncSession, client: GarminClient, user: User, sport: str, activity: GarminActivity
+    ) -> None:
         garmin_id = str(activity.id)
         content = parsed = None
         data = await client.download(activity.id)
         if data:
             try:
-                content, parsed = await read_file(data)
-                parsed.indoor = parsed.indoor or activity.indoor
+                content, parsed = await read_file(data, sport)
+                parsed.indoor = parsed.indoor or activity.is_indoor(sport)
             except ImportFailed as error:
-                logger.warning("Using Garmin's summary of ride %s, because of its file: %s", garmin_id, error)
-        parsed = parsed or activity.to_ride()
+                logger.warning("Using Garmin's summary of activity %s, because of its file: %s", garmin_id, error)
+        parsed = parsed or activity.to_parsed(sport)
         if parsed is None:
-            logger.warning("Left out ride %s, because Garmin gives no time for it", garmin_id)
+            logger.warning("Left out activity %s, because Garmin gives no time for it", garmin_id)
             await self._skip(session, user, garmin_id)
             return
 
         name = clean(activity.name or "").strip() or None
-        ride = await save_ride(session, user, parsed, "garmin", content=content, name=name, garmin_id=garmin_id)
-        if ride:
+        activity = await save_activity(session, user, parsed, "garmin", content=content, name=name, garmin_id=garmin_id)
+        if activity:
             self.added[user.id] += 1
             return
-        # The user uploaded this ride themselves, or Garmin has it twice. Either way, it isn't downloaded again.
+        # The user uploaded this activity themselves, or Garmin has it twice. Either way, it isn't downloaded again.
         linked = await session.execute(
-            update(Ride)
-            .where(Ride.user_id == user.id, Ride.file_id == parsed.file_id, Ride.garmin_id.is_(None))
+            update(Activity)
+            .where(Activity.user_id == user.id, Activity.file_id == parsed.file_id, Activity.garmin_id.is_(None))
             .values(garmin_id=garmin_id)
         )
         if not linked.rowcount:
             await self._skip(session, user, garmin_id)
 
     async def _skip(self, session: AsyncSession, user: User, garmin_id: str) -> None:
-        skipped = insert(SkippedGarminRide).values(user_id=user.id, garmin_id=garmin_id)
+        skipped = insert(SkippedGarminActivity).values(user_id=user.id, garmin_id=garmin_id)
         await session.execute(skipped.on_conflict_do_nothing())

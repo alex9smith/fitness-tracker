@@ -24,7 +24,7 @@ test("can be installed", async ({ page, request }) => {
 test("refreshes after a while away", async ({ page, api }) => {
   await page.clock.install();
   await page.goto("/");
-  await expect(page.getByText("There are no rides yet.")).toBeVisible();
+  await expect(page.getByText("There are no activities yet.")).toBeVisible();
   await api.upload(makeFit());
   const setHidden = (hidden) =>
     page.evaluate((value) => {
@@ -33,7 +33,7 @@ test("refreshes after a while away", async ({ page, api }) => {
     }, hidden);
   await setHidden(true);
   await page.clock.fastForward("10:00");
-  await expect(page.locator(".ride-item")).toHaveCount(0);
+  await expect(page.locator(".activity-item")).toHaveCount(0);
   await setHidden(false);
-  await expect(page.locator(".ride-item")).toHaveCount(1);
+  await expect(page.locator(".activity-item")).toHaveCount(1);
 });

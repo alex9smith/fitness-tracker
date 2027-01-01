@@ -8,11 +8,11 @@ from typing import Any
 import fitdecode
 from fitdecode import FitDataMessage
 
-from app.imports.parsed import MAX_RECORDS, UNREADABLE, ImportFailed, ParsedRide, Streams
-from app.imports.path import build_route, encode, simplify
+from app.imports.parsed import MAX_RECORDS, OTHER_SPORT, UNREADABLE, ImportFailed, ParsedActivity, Streams
+from app.imports.path import build_thumbnail, encode, simplify
+from app.sports import SPORTS
 
 DEGREES = 180 / 2**31
-INDOOR = {"indoor_cycling", "spin", "virtual_activity"}
 # Garmin's enhanced fields hold the same thing with more detail.
 STREAM_FIELDS = {
     "distance": ("distance",),
@@ -28,7 +28,7 @@ RECORD_FIELDS = {"timestamp", "position_lat", "position_long"}.union(*STREAM_FIE
 type Message = dict[str, Any]
 
 
-def parse_fit(data: bytes) -> ParsedRide:
+def parse_fit(data: bytes, sport: str | None = None) -> ParsedActivity:
     messages: dict[str, list[Message]] = {"file_id": [], "activity": [], "session": [], "record": []}
     try:
         with fitdecode.FitReader(io.BytesIO(data), check_crc=fitdecode.CrcCheck.RAISE) as reader:
@@ -36,8 +36,8 @@ def parse_fit(data: bytes) -> ParsedRide:
                 if isinstance(frame, FitDataMessage) and frame.name in messages:
                     messages[frame.name].append(read_message(frame))
                     if len(messages["record"]) > MAX_RECORDS:
-                        raise ImportFailed("That ride is too long.")
-        return build_ride(data, messages)
+                        raise ImportFailed("That activity is too long.")
+        return build_activity(data, messages, sport)
     except ImportFailed:
         raise
     # A damaged file can fail in many ways, and none of them should stop a sync.
@@ -46,7 +46,7 @@ def parse_fit(data: bytes) -> ParsedRide:
 
 
 def read_message(frame: FitDataMessage) -> Message:
-    """Only the values that are needed, because a long ride has a great many messages."""
+    """Only the values that are needed, because a long activity has a great many messages."""
     values = {}
     for field in frame.fields:
         if field.value is not None and (frame.name != "record" or field.name in RECORD_FIELDS):
@@ -62,24 +62,24 @@ def value(message: Message | None, *names: str):
     return None
 
 
-def build_ride(data: bytes, messages: dict[str, list[Message]]) -> ParsedRide:
-    session = find_session(messages["session"])
+def build_activity(data: bytes, messages: dict[str, list[Message]], sport: str | None) -> ParsedActivity:
+    session, sport = find_session(messages["session"], sport)
     records = find_records(messages["record"], session)
     started_at = value(session, "start_time") or (value(records[0], "timestamp") if records else None)
     if started_at is None:
-        raise ImportFailed("There is no ride in that file.")
+        raise ImportFailed("There is no activity in that file.")
     streams = build_streams(records, started_at) if records else Streams()
 
     # A file from a device that lost power can have no totals, so they come from what was recorded.
     duration = value(session, "total_elapsed_time") or (streams.time[-1] if streams.time else 0)
     if duration <= 0:
-        raise ImportFailed("There is no ride in that file.")
+        raise ImportFailed("There is no activity in that file.")
     moving_time = min(value(session, "total_moving_time", "total_timer_time") or duration, duration)
     distances, speeds, heart_rates = (
         [item for item in stream or [] if item is not None]
         for stream in (streams.distance, streams.speed, streams.heart_rate)
     )
-    # A device that can't measure the distance, such as for an indoor ride, can say that it's 0.
+    # A device that can't measure the distance, such as for an indoor activity, can say that it's 0.
     distance = value(session, "total_distance") or (distances[-1] if distances else None) or None
     average_heart_rate = value(session, "avg_heart_rate")
     if average_heart_rate is None and heart_rates:
@@ -87,12 +87,13 @@ def build_ride(data: bytes, messages: dict[str, list[Message]]) -> ParsedRide:
 
     points = find_points(streams)
 
-    return ParsedRide(
+    return ParsedActivity(
         started_at=started_at,
         local_start=find_local_start(messages["activity"], started_at),
         duration=round(duration),
         moving_time=round(moving_time),
-        indoor=value(session, "sub_sport") in INDOOR,
+        sport=sport,
+        indoor=sport is not None and value(session, "sub_sport") in SPORTS[sport].indoor,
         file_id=find_file_id(data, messages["file_id"]),
         distance=distance,
         ascent=value(session, "total_ascent"),
@@ -100,23 +101,38 @@ def build_ride(data: bytes, messages: dict[str, list[Message]]) -> ParsedRide:
         max_speed=value(session, "enhanced_max_speed", "max_speed") or max(speeds, default=None),
         average_heart_rate=average_heart_rate,
         max_heart_rate=value(session, "max_heart_rate") or max(heart_rates, default=None),
-        average_cadence=value(session, "avg_cadence"),
+        average_cadence=value(session, "avg_cadence", "avg_running_cadence"),
         average_power=value(session, "avg_power"),
         calories=value(session, "total_calories"),
-        route=build_route(points),
+        thumbnail=build_thumbnail(points),
         path=encode(simplify(points)) if len(points) > 1 else None,
         streams=streams if records else None,
     )
 
 
-def find_session(sessions: list[Message]) -> Message | None:
-    """The longest cycling part. Almost every file has just one part, but a triathlon has several."""
+def find_session(sessions: list[Message], sport: str | None) -> tuple[Message | None, str | None]:
+    """The longest part in this sport, or in any that the app knows if it's empty, and which sport that is.
+
+    Almost every file has just one part, but a triathlon has several.
+    """
+
+    def length(session: Message) -> float:
+        return value(session, "total_elapsed_time") or 0
+
     if not sessions:
-        return None
-    rides = [session for session in sessions if value(session, "sport") in ("cycling", "e_biking")]
-    if not rides:
-        raise ImportFailed("That file isn't a bike ride.")
-    return max(rides, key=lambda session: value(session, "total_elapsed_time") or 0)
+        return None, sport
+    found = [
+        (session, name)
+        for name, known in SPORTS.items()
+        for session in sessions
+        if value(session, "sport") in known.fit_sports and sport in (None, name)
+    ]
+    if found:
+        return max(found, key=lambda item: length(item[0]))
+    if sport is None:
+        raise ImportFailed(OTHER_SPORT)
+    # The user can have told Garmin Connect that the watch had the wrong sport.
+    return max(sessions, key=length), sport
 
 
 def find_records(records: list[Message], session: Message | None) -> list[Message]:
@@ -160,7 +176,7 @@ def find_points(streams: Streams) -> list[list[float]]:
 
 
 def find_local_start(activities: list[Message], started_at: datetime) -> datetime | None:
-    """The file says what the clock showed at the end of the ride, as well as the real time."""
+    """The file says what the clock showed at the end of the activity, as well as the real time."""
     activity = activities[0] if activities else None
     local, real = value(activity, "local_timestamp"), value(activity, "timestamp")
     if not isinstance(local, datetime) or not isinstance(real, datetime):

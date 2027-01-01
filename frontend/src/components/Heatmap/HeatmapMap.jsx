@@ -6,7 +6,7 @@ import "./Heatmap.css";
 // In degrees, which is about 100 km.
 const NEARBY = 1;
 
-// The newest ride and those that start near it, so that one holiday doesn't zoom the map out to half the world.
+// The newest activity and those that start near it, so that one holiday doesn't zoom the map out to half the world.
 function findArea(lines) {
   const [[longitude, latitude]] = lines[0].points;
   return lines
@@ -17,14 +17,15 @@ function findArea(lines) {
     .flatMap(({ points }) => points);
 }
 
-function HeatmapMap({ paths, year, styleUrl }) {
+function HeatmapMap({ paths, year, sport, styleUrl }) {
   const container = useRef(null);
   const [map, setMap] = useState(null);
   const [isDrawn, setIsDrawn] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
 
   useEffect(() => {
-    const lines = paths.map(({ local_start: start, path }) => ({
+    const lines = paths.map(({ sport: lineSport, local_start: start, path }) => ({
+      sport: lineSport,
       year: start.slice(0, 4),
       points: decodePath(path),
     }));
@@ -34,23 +35,23 @@ function HeatmapMap({ paths, year, styleUrl }) {
       return;
     }
     newMap.once("load", () => {
-      newMap.addSource("rides", {
+      newMap.addSource("activities", {
         type: "geojson",
         data: {
           type: "FeatureCollection",
-          features: lines.map(({ year: lineYear, points }) => ({
+          features: lines.map(({ sport: lineSport, year: lineYear, points }) => ({
             type: "Feature",
-            properties: { year: lineYear },
+            properties: { year: lineYear, sport: lineSport },
             geometry: { type: "LineString", coordinates: points },
           })),
         },
       });
       newMap.addLayer({
-        id: "rides",
+        id: "activities",
         type: "line",
-        source: "rides",
+        source: "activities",
         layout: { "line-cap": "round", "line-join": "round" },
-        // Lines on top of each other get darker, so the roads that are ridden most stand out.
+        // Lines on top of each other get darker, so the roads that are used most stand out.
         paint: {
           "line-color": "#a81c64",
           "line-opacity": 0.4,
@@ -68,8 +69,12 @@ function HeatmapMap({ paths, year, styleUrl }) {
   }, [paths, styleUrl]);
 
   useEffect(() => {
-    map?.setFilter("rides", year ? ["==", ["get", "year"], year] : null);
-  }, [map, year]);
+    map?.setFilter("activities", [
+      "all",
+      ...(year ? [["==", ["get", "year"], year]] : []),
+      ...(sport ? [["==", ["get", "sport"], sport]] : []),
+    ]);
+  }, [map, year, sport]);
 
   return hasFailed ? (
     <p>This browser can't show the map.</p>

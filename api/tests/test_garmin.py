@@ -11,11 +11,11 @@ from app.garmin import client as garmin_client
 from app.garmin import sync as garmin_sync
 from app.garmin.keys import KeyBox, KeyUnreadable
 from app.garmin.models import GarminConnection
-from tests.fit_files import make_fit
+from tests.fit_files import RUNNING, make_fit
 from tests.test_fit import zipped
 
 URL = "/api/v1/garmin"
-RIDES = "/api/v1/rides"
+ACTIVITIES = "/api/v1/activities"
 KEY = "a-secret-garmin-key"
 
 
@@ -41,7 +41,7 @@ class FakeGarmin:
         self.activities.append(
             {
                 "activityId": id,
-                "activityName": f"Ride {id}",
+                "activityName": f"Activity {id}",
                 "activityType": {"typeKey": "road_biking", "typeId": 10},
                 "startTimeGMT": start.strftime("%Y-%m-%d %H:%M:%S"),
                 "startTimeLocal": (start + timedelta(hours=1)).strftime("%Y-%m-%d %H:%M:%S"),
@@ -76,8 +76,13 @@ class FakeGarmin:
             return httpx.Response(401)
         if path == garmin_client.LIST_PATH:
             params = request.url.params
-            assert params["activityType"] == "cycling"
-            found = [item for item in self.activities if item["startTimeLocal"][:10] >= params.get("startDate", "")]
+            sport = params["activityType"]
+            found = [
+                item
+                for item in self.activities
+                if item["startTimeLocal"][:10] >= params.get("startDate", "")
+                and sport == ("running" if "run" in item["activityType"]["typeKey"] else "cycling")
+            ]
             offset = int(params["start"])
             return httpx.Response(200, json=found[offset : offset + int(params["limit"])])
         content = self.files[int(path.rsplit("/", 1)[1])]
@@ -122,8 +127,8 @@ async def sync_again(client, sessions) -> dict:
     return await finish(client)
 
 
-async def get_rides(client) -> list[dict]:
-    return (await client.get(RIDES)).json()["rides"]
+async def get_activities(client) -> list[dict]:
+    return (await client.get(ACTIVITIES)).json()["activities"]
 
 
 async def test_connect_and_sync(client, garmin, sessions, caplog):
@@ -132,17 +137,17 @@ async def test_connect_and_sync(client, garmin, sessions, caplog):
     garmin.add(1, days_ago=2)
     garmin.add(2, days_ago=400)
     status = await connect(client, key=f" {KEY}\n", valid_days=90)
-    assert (status["rides_added"], status["syncing"], status["importing_history"]) == (2, False, False)
+    assert (status["activities_added"], status["syncing"], status["importing_history"]) == (2, False, False)
     assert (status["key_days_left"], status["needs_new_key"], status["last_error"]) == (90, False, None)
     assert status["last_worked_at"]
 
-    rides = await get_rides(client)
-    assert [(ride["name"], ride["source"], ride["distance"]) for ride in rides] == [
-        ("Ride 1", "garmin", 480),
-        ("Ride 2", "garmin", 480),
+    activities = await get_activities(client)
+    assert [(activity["name"], activity["source"], activity["distance"]) for activity in activities] == [
+        ("Activity 1", "garmin", 480),
+        ("Activity 2", "garmin", 480),
     ]
-    assert rides[0]["route"]
-    assert (await client.get(f"{RIDES}/{rides[0]['id']}/file")).content[8:12] == b".FIT"
+    assert activities[0]["thumbnail"]
+    assert (await client.get(f"{ACTIVITIES}/{activities[0]['id']}/file")).content[8:12] == b".FIT"
 
     # The key can't be read from the database, the logs or the API.
     async with sessions() as session:
@@ -152,12 +157,12 @@ async def test_connect_and_sync(client, garmin, sessions, caplog):
     assert "key" not in status
 
 
-async def test_only_new_rides_are_downloaded(client, garmin, sessions):
+async def test_only_new_activities_are_downloaded(client, garmin, sessions):
     garmin.add(1)
     await connect(client)
     garmin.add(2, days_ago=20)
-    assert (await sync_again(client, sessions))["rides_added"] == 1
-    assert (await sync_again(client, sessions))["rides_added"] == 0
+    assert (await sync_again(client, sessions))["activities_added"] == 1
+    assert (await sync_again(client, sessions))["activities_added"] == 0
     assert garmin.downloads() == [1, 2]
 
 
@@ -165,37 +170,37 @@ async def test_edits_and_deletions_last(client, garmin, sessions):
     garmin.add(1, days_ago=1)
     garmin.add(2, days_ago=2)
     await connect(client)
-    first, second = await get_rides(client)
-    await client.patch(f"{RIDES}/{first['id']}", json={"name": "Mine"})
-    await client.delete(f"{RIDES}/{second['id']}")
+    first, second = await get_activities(client)
+    await client.patch(f"{ACTIVITIES}/{first['id']}", json={"name": "Mine"})
+    await client.delete(f"{ACTIVITIES}/{second['id']}")
     await sync_again(client, sessions)
-    assert [ride["name"] for ride in await get_rides(client)] == ["Mine"]
+    assert [activity["name"] for activity in await get_activities(client)] == ["Mine"]
 
 
-async def test_uploaded_ride_isnt_added_again(client, garmin, sessions):
+async def test_uploaded_activity_isnt_added_again(client, garmin, sessions):
     garmin.add(1)
-    await client.post(f"{RIDES}/upload", files={"file": ("ride.zip", garmin.files[1])})
-    assert (await connect(client))["rides_added"] == 0
+    await client.post(f"{ACTIVITIES}/upload", files={"file": ("activity.zip", garmin.files[1])})
+    assert (await connect(client))["activities_added"] == 0
     await sync_again(client, sessions)
     assert garmin.downloads() == [1]
-    assert len(await get_rides(client)) == 1
+    assert len(await get_activities(client)) == 1
 
 
 @pytest.mark.parametrize("file", [None, b"damaged", zipped("1.gpx", b"<gpx/>")])
 async def test_summary_is_used_without_a_good_file(client, garmin, file):
     garmin.add(1, file=file, activityType={"typeKey": "indoor_cycling"})
     garmin.add(2)
-    assert (await connect(client))["rides_added"] == 2
-    ride = next(ride for ride in await get_rides(client) if ride["name"] == "Ride 1")
-    assert (ride["distance"], ride["moving_time"], ride["average_heart_rate"]) == (20000, 3600, 120)
-    assert (ride["indoor"], ride["route"]) == (True, None)
+    assert (await connect(client))["activities_added"] == 2
+    activity = next(activity for activity in await get_activities(client) if activity["name"] == "Activity 1")
+    assert (activity["distance"], activity["moving_time"], activity["average_heart_rate"]) == (20000, 3600, 120)
+    assert (activity["indoor"], activity["thumbnail"]) == (True, None)
 
 
-async def test_ride_without_a_time_is_left_out(client, garmin):
+async def test_activity_without_a_time_is_left_out(client, garmin):
     garmin.add(1, file=None, startTimeGMT=None)
     garmin.activities[0]["startTimeLocal"] = "2000-01-01 00:00:00"
     status = await connect(client)
-    assert (status["rides_added"], status["last_error"]) == (0, None)
+    assert (status["activities_added"], status["last_error"]) == (0, None)
 
 
 async def test_long_history_carries_on(client, garmin, sessions, monkeypatch):
@@ -206,7 +211,7 @@ async def test_long_history_carries_on(client, garmin, sessions, monkeypatch):
     del garmin.files[9]
     garmin.broken[f"{garmin_client.FILE_PATH}/9"] = httpx.Response(429, headers={"Retry-After": "600"})
     status = await connect(client)
-    assert (status["rides_added"], status["importing_history"]) == (8, True)
+    assert (status["activities_added"], status["importing_history"]) == (8, True)
     assert "slow down" in status["last_error"]
 
     refused = await client.post(f"{URL}/sync")
@@ -218,9 +223,9 @@ async def test_long_history_carries_on(client, garmin, sessions, monkeypatch):
     garmin.files[9] = None
     await change(sessions, paused_until=None)
     status = await sync_again(client, sessions)
-    assert (status["rides_added"], status["importing_history"], status["last_error"]) == (4, False, None)
-    assert len(await get_rides(client)) == 12
-    # Rides that were already here weren't downloaded again.
+    assert (status["activities_added"], status["importing_history"], status["last_error"]) == (4, False, None)
+    assert len(await get_activities(client)) == 12
+    # Activities that were already here weren't downloaded again.
     assert sorted(garmin.downloads()) == [1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 10, 11, 12]
 
 
@@ -256,7 +261,7 @@ async def test_expired_key(client, garmin, sessions):
 async def test_expired_token_is_replaced(client, garmin):
     garmin.old_tokens.add(jwt.encode({"n": 2}, "x" * 32))
     garmin.add(1)
-    assert (await connect(client))["rides_added"] == 1
+    assert (await connect(client))["activities_added"] == 1
     assert garmin.tokens == 3
 
 
@@ -271,36 +276,36 @@ async def test_garmin_has_problems(client, garmin, sessions, response):
     assert (status["last_error"], status["needs_new_key"]) == ("Garmin Connect isn't answering at the moment.", False)
     garmin.broken.clear()
     status = await sync_again(client, sessions)
-    assert (status["last_error"], status["rides_added"]) == (None, 1)
+    assert (status["last_error"], status["activities_added"]) == (None, 1)
 
 
-async def test_one_bad_ride_doesnt_stop_the_others(client, garmin, sessions, monkeypatch):
-    save = garmin_sync.save_ride
+async def test_one_bad_activity_doesnt_stop_the_others(client, garmin, sessions, monkeypatch):
+    save = garmin_sync.save_activity
 
     async def fail_once(session, *args, **values):
         if values["garmin_id"] == "2":
             await session.execute(text("SELECT 1 / 0"))
         return await save(session, *args, **values)
 
-    monkeypatch.setattr(garmin_sync, "save_ride", fail_once)
+    monkeypatch.setattr(garmin_sync, "save_activity", fail_once)
     for id in (1, 2, 3):
         garmin.add(id, days_ago=id)
     status = await connect(client)
-    assert (status["rides_added"], status["importing_history"], status["syncing"]) == (2, False, False)
+    assert (status["activities_added"], status["importing_history"], status["syncing"]) == (2, False, False)
     assert "couldn't be added" in status["last_error"]
 
-    monkeypatch.setattr(garmin_sync, "save_ride", save)
+    monkeypatch.setattr(garmin_sync, "save_activity", save)
     status = await sync_again(client, sessions)
-    assert (status["rides_added"], status["last_error"]) == (1, None)
+    assert (status["activities_added"], status["last_error"]) == (1, None)
 
 
-async def test_rides_that_cant_be_added_are_downloaded_once(client, garmin, sessions):
+async def test_activities_that_cant_be_added_are_downloaded_once(client, garmin, sessions):
     garmin.add(1)
     garmin.add(2, file=garmin.files[1])
     garmin.add(3, file=None, startTimeGMT="2000-01-01 00:00:00")
     garmin.activities[-1].update(startTimeGMT=None, startTimeLocal="2099-01-01 00:00:00")
-    assert (await connect(client))["rides_added"] == 1
-    assert (await sync_again(client, sessions))["rides_added"] == 0
+    assert (await connect(client))["activities_added"] == 1
+    assert (await sync_again(client, sessions))["activities_added"] == 0
     assert sorted(garmin.downloads()) == [1, 2, 3]
 
 
@@ -308,7 +313,7 @@ async def test_name_that_cant_be_saved(client, garmin):
     garmin.add(1, activityName="Lunch\0 ride")
     garmin.add(2, activityName=" ", days_ago=2)
     await connect(client)
-    first, second = await get_rides(client)
+    first, second = await get_activities(client)
     assert first["name"] == "Lunch ride"
     assert second["name"].endswith(" ride")
 
@@ -353,7 +358,7 @@ async def test_it_runs_by_itself(client, garmin, sessions):
     await change(sessions, last_tried_at=datetime.now(UTC) - timedelta(hours=1))
     loop = asyncio.create_task(sync_of(client).run_forever())
     async with asyncio.timeout(10):
-        while not await get_rides(client):  # noqa: ASYNC110
+        while not await get_activities(client):  # noqa: ASYNC110
             await asyncio.sleep(0.05)
     loop.cancel()
     await asyncio.wait([loop])
@@ -369,7 +374,7 @@ async def test_disconnect_during_a_sync(client, garmin, sessions):
     response = await client.delete(URL)
     assert (response.status_code, response.json()["connected"]) == (200, False)
     assert sync_of(client).tasks == {}
-    assert len(await get_rides(client)) == 1
+    assert len(await get_activities(client)) == 1
     assert (await client.post(f"{URL}/sync")).status_code == 409
 
 
@@ -378,7 +383,7 @@ async def test_users_have_their_own_connections(client, garmin, make_client):
     await connect(client)
     other = make_client(dev_user_email="other@example.com")
     assert (await other.get(URL)).json()["connected"] is False
-    assert await get_rides(other) == []
+    assert await get_activities(other) == []
 
 
 def test_changed_secret_key():
@@ -393,3 +398,26 @@ def test_changed_secret_key():
 )
 def test_pauses(header, expected):
     assert garmin_client.read_pause(header) == expected
+
+
+async def test_runs_from_a_watch(client, garmin):
+    garmin.add(1, days_ago=1, activityType={"typeKey": "trail_running"}, file=None)
+    garmin.add(2, days_ago=2)
+    start = (datetime.now(UTC) - timedelta(days=400)).replace(microsecond=0)
+    file = zipped("3.fit", make_fit(start=start, minutes=1, sport=RUNNING, sub_sport=None))
+    garmin.add(3, days_ago=400, activityType={"typeKey": "running"}, file=file)
+    assert (await connect(client))["activities_added"] == 3
+    activities = await get_activities(client)
+    assert [activity["sport"] for activity in activities] == ["running", "cycling", "running"]
+
+
+async def test_a_new_sport_gets_its_history(client, garmin, sessions):
+    garmin.add(1, days_ago=400)
+    await connect(client)
+    # As it was before the app knew about running.
+    await change(sessions, history={"cycling": None})
+    garmin.add(2, days_ago=500, activityType={"typeKey": "running"})
+    assert (await client.get(URL)).json()["importing_history"] is True
+    status = await sync_again(client, sessions)
+    assert (status["activities_added"], status["importing_history"]) == (1, False)
+    assert garmin.downloads() == [1, 2]

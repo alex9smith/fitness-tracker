@@ -4,7 +4,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.rides.schemas import Name
+from app.activities.schemas import Name
 
 Before = Annotated[float, Field(ge=0, le=1_000_000_000, allow_inf_nan=False)]
 Every = Annotated[float, Field(ge=1000, le=1_000_000_000, allow_inf_nan=False)]

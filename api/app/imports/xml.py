@@ -7,11 +7,12 @@ from hashlib import sha256
 from itertools import pairwise
 from xml.etree.ElementTree import Element, ParseError, fromstring
 
-from app.imports.parsed import MAX_RECORDS, UNREADABLE, ImportFailed, ParsedRide, Streams
-from app.imports.path import build_route, encode, simplify
+from app.imports.parsed import MAX_RECORDS, OTHER_SPORT, UNREADABLE, ImportFailed, ParsedActivity, Streams
+from app.imports.path import build_thumbnail, encode, simplify
+from app.sports import SPORTS
 
 EARTH_RADIUS = 6_371_000
-# Slower than walking, so the bike is standing still and the position is only wandering.
+# Slower than walking, so it's standing still and the position is only wandering.
 STILL = 0.5
 # A longer gap between two points is a pause.
 LONGEST_GAP = 60
@@ -37,11 +38,13 @@ class Point:
 @dataclass
 class Recording:
     points: list[Point]
+    # Empty if the file doesn't say, or says something vague.
+    sport: str | None
     # What the file itself says, which is better than working it out.
     totals: dict[str, float] = field(default_factory=dict)
 
 
-def parse_xml(data: bytes) -> ParsedRide:
+def parse_xml(data: bytes, sport: str | None = None) -> ParsedActivity:
     # Neither kind of file has one. They can make a small file use a lot of memory.
     if b"<!DOCTYPE" in data:
         raise ImportFailed(UNREADABLE)
@@ -50,7 +53,7 @@ def parse_xml(data: bytes) -> ParsedRide:
         readers = {"gpx": read_gpx, "TrainingCenterDatabase": read_tcx}
         if name_of(root) not in readers:
             raise ImportFailed(UNREADABLE)
-        return build_ride(data, readers[name_of(root)](root))
+        return build_activity(data, readers[name_of(root)](root, sport))
     except (ParseError, ValueError, OverflowError, LookupError) as error:
         raise ImportFailed(UNREADABLE) from error
 
@@ -94,15 +97,20 @@ def to_position(latitude: str | None, longitude: str | None) -> tuple[float | No
     return round(position[0], 6), round(position[1], 6)
 
 
-def check_sport(sport: str | None) -> None:
-    """Files often don't say, or say something vague, so this only refuses what is clearly something else."""
-    if sport and any(word in sport.lower() for word in ("run", "walk", "hik", "swim")):
-        raise ImportFailed("That file isn't a bike ride.")
+def find_sport(text: str | None) -> str | None:
+    """Files often don't say, or say something vague, so this only refuses what the app clearly doesn't know."""
+    text = (text or "").lower()
+    for name, sport in SPORTS.items():
+        if any(word in text for word in sport.words):
+            return name
+    if any(word in text for word in ("walk", "hik", "swim", "row", "ski")):
+        raise ImportFailed(OTHER_SPORT)
+    return None
 
 
-def read_gpx(root: Element) -> Recording:
+def read_gpx(root: Element, sport: str | None) -> Recording:
     for track in find_all(root, "trk"):
-        check_sport(next((child.text for child in track if name_of(child) == "type"), None))
+        sport = sport or find_sport(next((child.text for child in track if name_of(child) == "type"), None))
     points = []
     for element in find_all(root, "trkpt"):
         values = read_values(element)
@@ -121,16 +129,16 @@ def read_gpx(root: Element) -> Recording:
             )
         )
     if not points:
-        raise ImportFailed("There is no ride in that file. It may be a planned route, which has no times.")
-    return Recording(points)
+        raise ImportFailed("There is no activity in that file. It may be a planned route, which has no times.")
+    return Recording(points, sport)
 
 
-def read_tcx(root: Element) -> Recording:
+def read_tcx(root: Element, sport: str | None) -> Recording:
     activities = find_all(root, "Activity")
     if not activities:
-        raise ImportFailed("There is no ride in that file.")
+        raise ImportFailed("There is no activity in that file.")
     activity = activities[0]
-    check_sport(activity.get("Sport"))
+    sport = sport or find_sport(activity.get("Sport"))
 
     points = []
     for element in find_all(activity, "Trackpoint"):
@@ -146,7 +154,7 @@ def read_tcx(root: Element) -> Recording:
                 speed=to_number(values.get("Speed")),
                 # The number is inside another element.
                 heart_rate=to_whole(values.get("Value")) or None,
-                cadence=to_whole(values.get("Cadence")),
+                cadence=to_whole(values.get("Cadence") or values.get("RunCadence")),
                 power=to_whole(values.get("Watts")),
             )
         )
@@ -157,17 +165,17 @@ def read_tcx(root: Element) -> Recording:
         totals["moving_time"] += to_number(values.get("TotalTimeSeconds")) or 0
         totals["distance"] += to_number(values.get("DistanceMeters")) or 0
         totals["calories"] += to_number(values.get("Calories")) or 0
-    return Recording(points, totals)
+    return Recording(points, sport, totals)
 
 
-def build_ride(data: bytes, recording: Recording) -> ParsedRide:
+def build_activity(data: bytes, recording: Recording) -> ParsedActivity:
     by_time = {point.time.replace(microsecond=0): point for point in recording.points}
     times = sorted(by_time)
     points = [by_time[time] for time in times]
     if len(points) < 2:
-        raise ImportFailed("There is no ride in that file.")
+        raise ImportFailed("There is no activity in that file.")
     if len(points) > MAX_RECORDS:
-        raise ImportFailed("That ride is too long.")
+        raise ImportFailed("That activity is too long.")
 
     seconds = [int((time - times[0]).total_seconds()) for time in times]
     distances = find_distances(points)
@@ -187,13 +195,14 @@ def build_ride(data: bytes, recording: Recording) -> ParsedRide:
         for stream in (streams.heart_rate, streams.cadence, streams.power)
     )
     positions = [[point.latitude, point.longitude] for point in points if point.latitude is not None]
-    return ParsedRide(
+    return ParsedActivity(
         started_at=times[0],
         # These files only have the real time, and not what the clock showed.
         local_start=None,
         duration=duration,
         moving_time=moving_time,
-        # Apps for indoor bikes leave the position out.
+        sport=recording.sport,
+        # Apps for indoor bikes and treadmills leave the position out.
         indoor=not positions,
         file_id=sha256(data).hexdigest(),
         distance=distance,
@@ -205,7 +214,7 @@ def build_ride(data: bytes, recording: Recording) -> ParsedRide:
         average_cadence=average([cadence for cadence in cadences if cadence]),
         average_power=average(powers),
         calories=round(recording.totals.get("calories", 0)) or None,
-        route=build_route(positions),
+        thumbnail=build_thumbnail(positions),
         path=encode(simplify(positions)) if len(positions) > 1 else None,
         streams=streams,
     )

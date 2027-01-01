@@ -8,7 +8,7 @@ export function useUser() {
 
 const STALE_MINUTES = 5;
 
-// Gets new rides when someone comes back to the page, because an app on a phone's home screen has no refresh button.
+// Gets new activities when someone comes back to the page, because an app on a phone's home screen has no refresh button.
 function useRefreshOnReturn() {
   const { revalidate } = useRevalidator();
   useEffect(() => {

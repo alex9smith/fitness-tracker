@@ -5,9 +5,10 @@ import uuid
 from sqlalchemy import Date, cast, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.activities.models import Activity
 from app.bikes.models import Bike, BikePart
 from app.bikes.schemas import BikeChanges, BikeResponse, Bikes, NewBike, NewPart, PartChanges, PartResponse
-from app.rides.models import Ride
+from app.sports import SPORTS
 from app.users.models import User
 
 
@@ -17,8 +18,8 @@ class BikeNotFound(Exception):
 
 async def get_bikes(session: AsyncSession, user: User) -> Bikes:
     rows = await session.execute(
-        select(Bike, func.count(Ride.id), func.coalesce(func.sum(Ride.distance), 0))
-        .outerjoin(Ride, Ride.bike_id == Bike.id)
+        select(Bike, func.count(Activity.id), func.coalesce(func.sum(Activity.distance), 0))
+        .outerjoin(Activity, Activity.bike_id == Bike.id)
         .where(Bike.user_id == user.id)
         .group_by(Bike.id)
         .order_by(Bike.created_at, Bike.id)
@@ -36,9 +37,9 @@ async def get_bikes(session: AsyncSession, user: User) -> Bikes:
         for bike, rides, distance in rows
     }
     parts = await session.execute(
-        select(BikePart, func.coalesce(func.sum(Ride.distance), 0))
+        select(BikePart, func.coalesce(func.sum(Activity.distance), 0))
         .join(Bike, Bike.id == BikePart.bike_id)
-        .outerjoin(Ride, (Ride.bike_id == Bike.id) & (cast(Ride.local_start, Date) >= BikePart.since))
+        .outerjoin(Activity, (Activity.bike_id == Bike.id) & (cast(Activity.local_start, Date) >= BikePart.since))
         .where(Bike.user_id == user.id)
         .group_by(BikePart.id)
         .order_by(BikePart.created_at, BikePart.id)
@@ -46,12 +47,18 @@ async def get_bikes(session: AsyncSession, user: User) -> Bikes:
     for part, distance in parts:
         response = PartResponse(id=part.id, name=part.name, since=part.since, every=part.every, distance=distance)
         bikes[part.bike_id].parts.append(response)
-    without = select(func.count()).select_from(Ride).where(*without_bike(user))
+    without = select(func.count()).select_from(Activity).where(*without_bike(user))
     return Bikes(bikes=list(bikes.values()), rides_without_bike=await session.scalar(without))
 
 
 def without_bike(user: User) -> list:
-    return [Ride.user_id == user.id, Ride.bike_id.is_(None), Ride.indoor.is_(False)]
+    sports = [name for name, sport in SPORTS.items() if sport.uses_bike]
+    return [
+        Activity.user_id == user.id,
+        Activity.sport.in_(sports),
+        Activity.bike_id.is_(None),
+        Activity.indoor.is_(False),
+    ]
 
 
 async def get_bike(session: AsyncSession, user: User, bike_id: uuid.UUID) -> Bike:
@@ -61,9 +68,9 @@ async def get_bike(session: AsyncSession, user: User, bike_id: uuid.UUID) -> Bik
     return bike
 
 
-async def find_default(session: AsyncSession, user: User, indoor: bool) -> uuid.UUID | None:
+async def find_default(session: AsyncSession, user: User, sport: str, indoor: bool) -> uuid.UUID | None:
     """The bike for a new ride. Indoor ones are often on a bike that stays there."""
-    if indoor:
+    if indoor or not SPORTS[sport].uses_bike:
         return None
     return await session.scalar(select(Bike.id).where(Bike.user_id == user.id, Bike.is_default))
 
@@ -96,7 +103,7 @@ async def delete_bike(session: AsyncSession, user: User, bike_id: uuid.UUID) -> 
 async def add_rides(session: AsyncSession, user: User, bike_id: uuid.UUID) -> None:
     """Gives the bike every outdoor ride that has none."""
     bike = await get_bike(session, user, bike_id)
-    await session.execute(update(Ride).where(*without_bike(user)).values(bike_id=bike.id))
+    await session.execute(update(Activity).where(*without_bike(user)).values(bike_id=bike.id))
     await session.commit()
 
 

@@ -27,7 +27,7 @@ class GarminStatus(BaseModel):
     connected: bool
     syncing: bool = False
     # By the sync that is running, or the last one.
-    rides_added: int = 0
+    activities_added: int = 0
     importing_history: bool = False
     needs_new_key: bool = False
     key_expires_on: date | None = None

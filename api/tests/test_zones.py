@@ -1,7 +1,7 @@
 import pytest
 
-from app.rides.zones import find_zones
-from tests.test_rides import URL, upload
+from app.activities.zones import find_zones
+from tests.test_activities import URL, upload
 
 
 def times(*args):
@@ -39,9 +39,9 @@ def test_no_zones():
     assert find_zones([0, 1], None, 200) == find_zones([0, 1], [100, 100], None) == []
 
 
-async def test_zones_of_a_ride(client):
-    ride_id = (await upload(client)).json()["id"]
-    url = f"{URL}/{ride_id}/recording"
+async def test_zones_of_an_activity(client):
+    activity_id = (await upload(client)).json()["id"]
+    url = f"{URL}/{activity_id}/recording"
     assert (await client.get(url)).json()["zones"] == []
     assert (await client.patch("/api/v1/me", json={"max_heart_rate": 180})).json()["max_heart_rate"] == 180
     assert sum(zone["seconds"] for zone in (await client.get(url)).json()["zones"]) == 60

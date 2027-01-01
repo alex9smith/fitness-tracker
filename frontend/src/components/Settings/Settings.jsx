@@ -92,7 +92,7 @@ function Settings() {
             className="input"
             min="100"
             max="240"
-            placeholder="Shows time in each zone on your rides"
+            placeholder="Shows time in each zone on your activities"
             defaultValue={user.max_heart_rate ?? ""}
           />
         </label>
@@ -111,8 +111,8 @@ function Settings() {
       <section className="panel stack">
         <h2>Your data</h2>
         <span>
-          A ZIP file with your rides, goals and bikes as spreadsheets, and the
-          original file of each ride.
+          A ZIP file with your activities, goals and bikes as spreadsheets, and the
+          original file of each activity.
         </span>
         <div>
           <a href={apiClient.getExportUrl()} className="button" download>

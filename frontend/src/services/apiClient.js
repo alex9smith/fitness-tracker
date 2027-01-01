@@ -48,8 +48,11 @@ class ApiClient {
     return this.#request("/config");
   }
 
-  #rideQuery({ indoor, before }) {
+  #activityQuery({ sport, indoor, before }) {
     const query = new URLSearchParams();
+    if (sport) {
+      query.set("sport", sport);
+    }
     if (indoor !== undefined) {
       query.set("indoor", indoor);
     }
@@ -59,56 +62,61 @@ class ApiClient {
     return query;
   }
 
-  getRides(options = {}) {
-    return this.#request(`/rides?${this.#rideQuery(options)}`);
+  getActivities(options = {}) {
+    return this.#request(`/activities?${this.#activityQuery(options)}`);
   }
 
   getMonths(options = {}) {
-    return this.#request(`/rides/months?${this.#rideQuery(options)}`);
+    return this.#request(`/activities/months?${this.#activityQuery(options)}`);
+  }
+
+  // The ones that the user has done, starting with the latest.
+  getSports() {
+    return this.#request("/activities/sports");
   }
 
   getPaths() {
-    return this.#request("/rides/paths");
+    return this.#request("/activities/paths");
   }
 
-  getRide(id) {
-    return this.#request(`/rides/${id}`);
+  getActivity(id) {
+    return this.#request(`/activities/${id}`);
   }
 
   getRecording(id) {
-    return this.#request(`/rides/${id}/recording`);
+    return this.#request(`/activities/${id}/recording`);
   }
 
   getFileUrl(id) {
-    return `${this.baseUrl}${this.prefix}/rides/${id}/file`;
+    return `${this.baseUrl}${this.prefix}/activities/${id}/file`;
   }
 
   getExportUrl() {
     return `${this.baseUrl}${this.prefix}/export`;
   }
 
-  addRide(ride) {
-    return this.#send("POST", "/rides", ride);
+  addActivity(activity) {
+    return this.#send("POST", "/activities", activity);
   }
 
-  changeRide(id, changes) {
-    return this.#send("PATCH", `/rides/${id}`, changes);
+  changeActivity(id, changes) {
+    return this.#send("PATCH", `/activities/${id}`, changes);
   }
 
-  deleteRide(id) {
-    return this.#request(`/rides/${id}`, { method: "DELETE" });
+  deleteActivity(id) {
+    return this.#request(`/activities/${id}`, { method: "DELETE" });
   }
 
-  getStats() {
-    return this.#request("/stats");
+  getStats(sport) {
+    return this.#request(`/stats?sport=${sport}`);
   }
 
   getGoals() {
     return this.#request("/goals");
   }
 
-  setGoal(period, metric, target) {
-    return this.#send("PUT", `/goals/${period}/${metric}`, { target });
+  setGoal(sport, period, metric, target) {
+    return this.#send("PUT", `/goals/${sport}/${period}/${metric}`, { target });
   }
 
   getBikes() {
@@ -159,10 +167,12 @@ class ApiClient {
     return this.#request("/garmin/sync", { method: "POST" });
   }
 
-  uploadRide(file) {
+  // The sport is for files that don't say.
+  uploadActivity(file, sport) {
     const body = new FormData();
+    body.append("sport", sport);
     body.append("file", file);
-    return this.#request("/rides/upload", { method: "POST", body });
+    return this.#request("/activities/upload", { method: "POST", body });
   }
 }
 

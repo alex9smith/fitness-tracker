@@ -29,8 +29,9 @@ function GarminSettings({ garmin }) {
         />
       ) : (
         <span>
-          Connect to get your rides from Garmin Connect by themselves, including
-          the ones you've already done.
+          Connect to get your activities from a Garmin watch or bike computer by
+          themselves, including the ones you've already done. You can also do
+          without, and add activities by hand or upload their files.
         </span>
       )}
       {needsKey && (
@@ -173,7 +174,7 @@ function DisconnectDialog({ onClose, onDone }) {
       }
     >
       <span>
-        New rides won't arrive any more. The rides you have stay here. Delete
+        New activities won't arrive any more. The activities you have stay here. Delete
         the key in Garmin Connect too if you don't need it.
       </span>
       {error && (
