@@ -8,11 +8,11 @@
 6. Can see totals, records and streaks
 7. Can see the time in each heart rate zone
 8. Can see everywhere they've ridden on one map
-9. Several people can use one installation, and each only sees their own rides and goals
+9. Can see how far each bike and its parts have gone, and what needs maintenance
+10. Several people can use one installation, and each only sees their own rides and goals
 
 ### Future features
 
-- Bikes and part maintenance
 - Import from exercise bikes
 - Opt-in sharing, hiding the start and end of routes
 - GPX and TCX upload, and a full export

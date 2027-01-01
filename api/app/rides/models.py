@@ -31,6 +31,7 @@ class Ride(Timestamped, Base):
         UniqueConstraint("user_id", "file_id", name="rides_file_id_key"),
         # For the timeline, months and goals, and for finding rides at the same time.
         Index("rides_user_local_start_idx", "user_id", "local_start", "id"),
+        Index("rides_bike_idx", "bike_id", "local_start"),
         Index("rides_user_started_at_idx", "user_id", "started_at"),
     )
 
@@ -41,6 +42,8 @@ class Ride(Timestamped, Base):
     garmin_id: Mapped[str | None] = mapped_column(Text)
     # Identifies the recording, so that one ride can't be added twice. See imports/fit.py.
     file_id: Mapped[str | None] = mapped_column(Text)
+
+    bike_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("bikes.id", ondelete="SET NULL"))
 
     name: Mapped[str] = mapped_column(Text)
     notes: Mapped[str] = mapped_column(Text, server_default="")

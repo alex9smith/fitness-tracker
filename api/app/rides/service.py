@@ -8,6 +8,7 @@ from sqlalchemy import func, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.bikes import service as bikes
 from app.garmin.models import SkippedGarminRide
 from app.rides.models import Ride, RideFile, RideStreams
 from app.rides.schemas import (
@@ -124,6 +125,7 @@ async def add_manual_ride(session: AsyncSession, user: User, new: NewRide) -> Ri
         **values,
         user_id=user.id,
         source="manual",
+        bike_id=await bikes.find_default(session, user, new.indoor),
         name=new.name or default_name(new.local_start, new.indoor),
         started_at=started_at,
         duration=new.moving_time,
@@ -135,6 +137,9 @@ async def add_manual_ride(session: AsyncSession, user: User, new: NewRide) -> Ri
 
 
 async def change_ride(session: AsyncSession, user: User, ride: Ride, changes: RideChanges) -> Ride:
+    if changes.bike_id:
+        # Makes sure that it's the user's own.
+        await bikes.get_bike(session, user, changes.bike_id)
     old_start = ride.local_start
     for name, value in changes.model_dump(exclude_unset=True).items():
         setattr(ride, name, value)

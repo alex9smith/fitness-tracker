@@ -13,6 +13,8 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app import frontend
 from app.auth import build_authenticator, check_origin
+from app.bikes.router import router as bikes_router
+from app.bikes.service import BikeNotFound
 from app.config import Settings, get_settings
 from app.db import SessionDep, build_engine, build_sessionmaker
 from app.garmin.keys import KeyBox
@@ -39,7 +41,7 @@ async def health(session: SessionDep) -> dict[str, str]:
     return {"status": "ok"}
 
 
-async def ride_not_found(request: Request, error: RideNotFound) -> JSONResponse:
+async def not_found(request: Request, error: Exception) -> JSONResponse:
     return JSONResponse({"detail": "Not Found"}, status.HTTP_404_NOT_FOUND)
 
 
@@ -94,7 +96,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     app.add_exception_handler(RequestValidationError, invalid_request)
-    app.add_exception_handler(RideNotFound, ride_not_found)
+    app.add_exception_handler(RideNotFound, not_found)
+    app.add_exception_handler(BikeNotFound, not_found)
     app.add_api_route("/health", health, methods=["GET"], include_in_schema=False)
 
     # Every API route needs a user. Routes also ask for it themselves, to find that user's own data.
@@ -104,6 +107,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(rides_router)
     api.include_router(goals_router)
     api.include_router(stats_router)
+    api.include_router(bikes_router)
     api.include_router(garmin_router)
     app.include_router(api)
 

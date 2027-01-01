@@ -42,6 +42,7 @@ class RideSummary(BaseModel):
 
 
 class RideDetails(RideSummary):
+    bike_id: uuid.UUID | None
     notes: str
     max_speed: float | None
     max_heart_rate: int | None
@@ -122,6 +123,7 @@ class RideChanges(BaseModel):
     name: Name = ""
     notes: Notes = ""
     indoor: bool = False
+    bike_id: uuid.UUID | None = None
 
 
 class ManualRideChanges(RideChanges):

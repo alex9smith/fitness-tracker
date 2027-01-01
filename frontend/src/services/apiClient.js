@@ -107,6 +107,38 @@ class ApiClient {
     return this.#send("PUT", `/goals/${period}/${metric}`, { target });
   }
 
+  getBikes() {
+    return this.#request("/bikes");
+  }
+
+  addBike(bike) {
+    return this.#send("POST", "/bikes", bike);
+  }
+
+  changeBike(id, changes) {
+    return this.#send("PATCH", `/bikes/${id}`, changes);
+  }
+
+  deleteBike(id) {
+    return this.#request(`/bikes/${id}`, { method: "DELETE" });
+  }
+
+  addRidesToBike(id) {
+    return this.#request(`/bikes/${id}/rides`, { method: "POST" });
+  }
+
+  addPart(bikeId, part) {
+    return this.#send("POST", `/bikes/${bikeId}/parts`, part);
+  }
+
+  changePart(id, changes) {
+    return this.#send("PATCH", `/bikes/parts/${id}`, changes);
+  }
+
+  deletePart(id) {
+    return this.#request(`/bikes/parts/${id}`, { method: "DELETE" });
+  }
+
   getGarmin() {
     return this.#request("/garmin");
   }

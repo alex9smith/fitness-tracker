@@ -1,0 +1,33 @@
+.bike-distance {
+  font-size: 20px;
+}
+.parts {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.parts:empty {
+  display: none;
+}
+.part-due {
+  color: var(--danger);
+}
+.part-space {
+  display: block;
+  height: 8px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--control);
+}
+.part-bar {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--accent);
+}
+.part-bar-due {
+  background: var(--danger);
+}

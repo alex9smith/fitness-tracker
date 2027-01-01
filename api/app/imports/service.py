@@ -8,6 +8,7 @@ from anyio import BrokenWorkerProcess, CapacityLimiter, fail_after, to_process
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.bikes import service as bikes
 from app.imports.fit import MAX_FILE_SIZE, UNREADABLE, parse_fit, unzip
 from app.imports.parsed import ImportFailed, ParsedRide
 from app.rides.models import Ride, RideFile, RideStreams
@@ -63,6 +64,7 @@ async def save_ride(
             local_start=local_start,
             user_id=user.id,
             source=source,
+            bike_id=await bikes.find_default(session, user, parsed.indoor),
             garmin_id=garmin_id,
             name=name or default_name(local_start, parsed.indoor),
         )

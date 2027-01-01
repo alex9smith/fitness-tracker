@@ -6,6 +6,8 @@ import "@fontsource-variable/figtree";
 import "./index.css";
 
 import AddRide from "./components/AddRide/AddRide";
+import Bikes from "./components/Bikes/Bikes";
+import bikesLoader from "./components/Bikes/loader";
 import Goals from "./components/Goals/Goals";
 import goalsLoader from "./components/Goals/loader";
 import Heatmap from "./components/Heatmap/Heatmap";
@@ -39,6 +41,7 @@ const router = createBrowserRouter([
           { path: "/", element: <Home />, loader: homeLoader },
           { path: "rides", element: <Rides />, loader: ridesLoader },
           { path: "rides/:rideId", element: <Ride />, loader: rideLoader },
+          { path: "bikes", element: <Bikes />, loader: bikesLoader },
           { path: "heatmap", element: <Heatmap />, loader: heatmapLoader },
           { path: "goals", element: <Goals />, loader: goalsLoader },
           { path: "stats", element: <Stats />, loader: statsLoader },

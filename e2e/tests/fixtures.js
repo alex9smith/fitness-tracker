@@ -19,7 +19,7 @@ export function makeFit(daysAgo = 0, serial = 1) {
 }
 
 export const test = base.extend({
-  // Starts each test with no rides or goals.
+  // Starts each test with no rides, goals or bikes.
   api: [
     async ({ request }, use) => {
       const json = async (response) => {
@@ -53,6 +53,9 @@ export const test = base.extend({
         for (const { id } of rides) {
           await json(await request.delete(`${url}/rides/${id}`));
         }
+      }
+      for (const { id } of (await json(await request.get(`${url}/bikes`))).bikes) {
+        await json(await request.delete(`${url}/bikes/${id}`));
       }
       await use(api);
     },

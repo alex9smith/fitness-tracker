@@ -22,11 +22,12 @@ const RideMap = lazy(() => import("../RideMap/RideMap"));
 const RideCharts = lazy(() => import("../RideCharts/RideCharts"));
 
 function Ride() {
-  const { ride, recording, config } = useLoaderData();
+  const { ride, recording, config, bikes } = useLoaderData();
   const { units } = useUser();
   const [dialog, setDialog] = useState(null);
   // The point of the recording under the mouse, on any chart.
   const [point, setPoint] = useState(null);
+  const bike = bikes.find(({ id }) => id === ride.bike_id);
   const recorded = measures.filter(({ key }) => recording[key]);
 
   const numbers = [
@@ -70,6 +71,7 @@ function Ride() {
               timeStyle: "short",
             })}
             {ride.indoor && " · Indoor"}
+            {bike && ` · ${bike.name}`}
             {ride.source === "manual" && " · Added by hand"}
           </span>
         </div>
@@ -130,7 +132,12 @@ function Ride() {
         </p>
       )}
       {dialog === "edit" && (
-        <EditDialog ride={ride} units={units} onClose={() => setDialog(null)} />
+        <EditDialog
+          ride={ride}
+          bikes={bikes}
+          units={units}
+          onClose={() => setDialog(null)}
+        />
       )}
       {dialog === "delete" && (
         <DeleteDialog ride={ride} onClose={() => setDialog(null)} />
@@ -139,7 +146,7 @@ function Ride() {
   );
 }
 
-function EditDialog({ ride, units, onClose }) {
+function EditDialog({ ride, bikes, units, onClose }) {
   const { revalidate } = useRevalidator();
   const [error, setError] = useState(null);
   const isManual = ride.source === "manual";
@@ -167,7 +174,7 @@ function EditDialog({ ride, units, onClose }) {
       }
     >
       <form id="edit-ride" className="stack" onSubmit={onSubmit}>
-        <RideForm ride={ride} isManual={isManual} />
+        <RideForm ride={ride} bikes={bikes} isManual={isManual} />
         {error && (
           <div role="alert" className="notice-danger">
             {error}

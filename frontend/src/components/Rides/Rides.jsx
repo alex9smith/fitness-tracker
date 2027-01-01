@@ -38,6 +38,9 @@ function Rides() {
         <Link to="/heatmap" className="button">
           Heatmap
         </Link>
+        <Link to="/bikes" className="button">
+          Bikes
+        </Link>
       </div>
       {data.page.rides.length ? (
         // Starts again from the first page when the filter or the newest rides change.

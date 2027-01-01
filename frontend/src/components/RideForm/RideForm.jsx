@@ -23,7 +23,7 @@ function now(timeZone) {
 }
 
 // The fields for adding a ride, or for changing one. Use readForm with the form to get what the API needs.
-function RideForm({ ride, isManual = true }) {
+function RideForm({ ride, bikes = [], isManual = true }) {
   const { units, timezone } = useUser();
   return (
     <>
@@ -130,6 +130,23 @@ function RideForm({ ride, isManual = true }) {
         <input name="indoor" type="checkbox" defaultChecked={ride?.indoor} />
         Indoor, such as on an exercise bike
       </label>
+      {bikes.length > 0 && (
+        <label className="field">
+          Bike
+          <select
+            name="bike_id"
+            className="input"
+            defaultValue={ride?.bike_id ?? ""}
+          >
+            <option value="">None</option>
+            {bikes.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <label className="field">
         Notes
         <textarea
@@ -169,6 +186,9 @@ export function readForm(element, units, isManual = true) {
     notes: form.get("notes"),
     indoor: form.has("indoor"),
   };
+  if (form.has("bike_id")) {
+    ride.bike_id = form.get("bike_id") || null;
+  }
   if (form.get("name").trim()) {
     ride.name = form.get("name");
   }

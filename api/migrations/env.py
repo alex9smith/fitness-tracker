@@ -1,6 +1,7 @@
 from alembic import context
 from sqlalchemy import create_engine
 
+import app.bikes.models
 import app.garmin.models
 import app.goals.models
 import app.rides.models
