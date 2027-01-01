@@ -6,6 +6,8 @@ import "./TopNav.css";
 
 const pages = [
   { to: "/", label: "Home", icon: "home" },
+  { to: "/rides", label: "Rides", icon: "list" },
+  { to: "/add", label: "Add ride", icon: "add" },
   { to: "/settings", label: "Settings", icon: "settings" },
 ];
 

@@ -43,6 +43,59 @@ class ApiClient {
   changeUser(changes) {
     return this.#send("PATCH", "/me", changes);
   }
+
+  getConfig() {
+    return this.#request("/config");
+  }
+
+  #rideQuery({ indoor, before }) {
+    const query = new URLSearchParams();
+    if (indoor !== undefined) {
+      query.set("indoor", indoor);
+    }
+    if (before) {
+      query.set("before", before);
+    }
+    return query;
+  }
+
+  getRides(options = {}) {
+    return this.#request(`/rides?${this.#rideQuery(options)}`);
+  }
+
+  getMonths(options = {}) {
+    return this.#request(`/rides/months?${this.#rideQuery(options)}`);
+  }
+
+  getRide(id) {
+    return this.#request(`/rides/${id}`);
+  }
+
+  getRecording(id) {
+    return this.#request(`/rides/${id}/recording`);
+  }
+
+  getFileUrl(id) {
+    return `${this.baseUrl}${this.prefix}/rides/${id}/file`;
+  }
+
+  addRide(ride) {
+    return this.#send("POST", "/rides", ride);
+  }
+
+  changeRide(id, changes) {
+    return this.#send("PATCH", `/rides/${id}`, changes);
+  }
+
+  deleteRide(id) {
+    return this.#request(`/rides/${id}`, { method: "DELETE" });
+  }
+
+  uploadRide(file) {
+    const body = new FormData();
+    body.append("file", file);
+    return this.#request("/rides/upload", { method: "POST", body });
+  }
 }
 
 export const apiClient = new ApiClient(getApiBaseUrl());

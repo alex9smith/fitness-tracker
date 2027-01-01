@@ -5,11 +5,16 @@ import { RouterProvider } from "react-router/dom";
 import "@fontsource-variable/figtree";
 import "./index.css";
 
+import AddRide from "./components/AddRide/AddRide";
 import Home from "./components/Home/Home";
 import Layout from "./components/Layout/Layout";
 import layoutLoader from "./components/Layout/loader";
 import LoadError from "./components/LoadError/LoadError";
 import NotFound from "./components/NotFound/NotFound";
+import Ride from "./components/Ride/Ride";
+import rideLoader from "./components/Ride/loader";
+import Rides from "./components/Rides/Rides";
+import ridesLoader from "./components/Rides/loader";
 import Settings from "./components/Settings/Settings";
 import TopNav from "./components/TopNav/TopNav";
 
@@ -24,6 +29,9 @@ const router = createBrowserRouter([
         loader: layoutLoader,
         children: [
           { path: "/", element: <Home /> },
+          { path: "rides", element: <Rides />, loader: ridesLoader },
+          { path: "rides/:rideId", element: <Ride />, loader: rideLoader },
+          { path: "add", element: <AddRide /> },
           { path: "settings", element: <Settings /> },
         ],
       },
