@@ -45,7 +45,7 @@ async def test_valid_token(access_client):
 async def test_every_route_needs_a_token(access_client):
     # The plain header is easy to forge, so it must not be enough.
     headers = {"Cf-Access-Authenticated-User-Email": "rider@example.com"}
-    paths = (await access_client.get("/api/openapi.json")).json()["paths"]
+    paths = access_client._transport.app.openapi()["paths"]
     routes = [(method, path) for path, methods in paths.items() for method in methods]
     assert routes
     for method, path in routes:

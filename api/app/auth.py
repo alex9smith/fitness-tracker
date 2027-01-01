@@ -107,5 +107,11 @@ async def check_origin(connection: HTTPConnection) -> None:
     origin = connection.headers.get("Origin")
     if origin is None or origin in connection.app.state.cors_origins:
         return
+    # Every current browser says this. Comparing addresses is for older ones, and fails if a proxy changes the host.
+    site = connection.headers.get("Sec-Fetch-Site")
+    if site in ("same-origin", "none"):
+        return
+    if site:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Not allowed from another site")
     if urlsplit(origin).netloc != connection.headers.get("Host"):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Not allowed from another site")

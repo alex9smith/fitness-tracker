@@ -1,3 +1,5 @@
+import io
+import zipfile
 from uuid import uuid4
 
 import pytest
@@ -219,3 +221,14 @@ async def test_other_users_rides_dont_exist(client, make_client):
     assert (await other.get(URL)).json() == {"rides": [], "next": None}
     assert (await other.get(f"{URL}/months")).json() == []
     assert (await client.get(f"{URL}/{ride_id}")).json()["name"] == "Morning ride"
+
+
+async def test_damaged_zip(client):
+    packed = io.BytesIO()
+    with zipfile.ZipFile(packed, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("ride.fit", bytes(10_000))
+    data = bytearray(packed.getvalue())
+    start = 30 + len("ride.fit")
+    data[start : start + 4] = b"\xff\xff\xff\xff"
+    response = await client.post(f"{URL}/upload", files={"file": ("ride.zip", bytes(data))})
+    assert response.status_code == 422

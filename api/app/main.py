@@ -20,6 +20,7 @@ from app.garmin.router import router as garmin_router
 from app.garmin.sync import Synchroniser
 from app.goals.router import router as goals_router
 from app.logging import configure_logging
+from app.protection import Protection
 from app.rides.router import router as rides_router
 from app.rides.service import RideNotFound
 from app.users.dependencies import current_user
@@ -67,9 +68,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(
         title="Cycling tracker",
         lifespan=lifespan,
-        docs_url="/api/docs",
+        # The docs page runs scripts from another website, which could act as the user who opens it.
+        docs_url="/api/docs" if settings.dev_user_email else None,
         redoc_url=None,
-        openapi_url="/api/openapi.json",
+        openapi_url="/api/openapi.json" if settings.dev_user_email else None,
     )
     app.state.sessionmaker = build_sessionmaker(engine)
     app.state.garmin = Synchroniser(
@@ -81,6 +83,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.cors_origins = settings.cors_origin_list
     app.state.authenticator = build_authenticator(settings)
 
+    app.add_middleware(Protection)
     if settings.cors_origin_list:
         app.add_middleware(
             CORSMiddleware,

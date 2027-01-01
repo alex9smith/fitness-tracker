@@ -2,6 +2,7 @@
 
 import io
 import zipfile
+import zlib
 from datetime import datetime, timedelta
 from hashlib import sha256
 from typing import Any
@@ -46,7 +47,7 @@ def unzip(data: bytes) -> bytes:
             with archive.open(names[0]) as file:
                 # Limits what is read, because a ZIP file can lie about the size of what's in it.
                 content = file.read(MAX_FILE_SIZE + 1)
-    except (zipfile.BadZipFile, NotImplementedError, RuntimeError, OSError, EOFError) as error:
+    except (zipfile.BadZipFile, NotImplementedError, RuntimeError, OSError, EOFError, zlib.error) as error:
         raise ImportFailed(UNREADABLE) from error
     if len(content) > MAX_FILE_SIZE:
         raise ImportFailed("That file is too big.")
