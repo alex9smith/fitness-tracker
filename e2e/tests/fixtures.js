@@ -32,7 +32,7 @@ export function makeFit(daysAgo = 0, serial = 1, sport = "cycling") {
 export const test = base.extend({
   baseURL: async ({}, use, { parallelIndex }) => use(urls[parallelIndex]),
 
-  // Starts each test with no activities, goals, bikes, routes or home.
+  // Starts each test with no activities, goals, equipment, routes or home.
   api: [
     async ({ request }, use) => {
       const json = async (response) => {
@@ -71,8 +71,8 @@ export const test = base.extend({
           await json(await request.delete(`${url}/activities/${id}`));
         }
       }
-      for (const { id } of (await json(await request.get(`${url}/bikes`))).bikes) {
-        await json(await request.delete(`${url}/bikes/${id}`));
+      for (const { id } of (await json(await request.get(`${url}/equipment`))).equipment) {
+        await json(await request.delete(`${url}/equipment/${id}`));
       }
       for (const { id } of await json(await request.get(`${url}/routes`))) {
         await json(await request.delete(`${url}/routes/${id}`));

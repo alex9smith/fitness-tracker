@@ -8,11 +8,12 @@ const pages = [
   { to: "/", label: "Home", icon: "home" },
   { to: "/activities", label: "Activities", icon: "list" },
   { to: "/routes", label: "Routes", icon: "route" },
-  // A phone only has space for six. Home links to the goals too.
+  // A phone only has space for six. Home links to the goals and settings too.
   { to: "/goals", label: "Goals", isOnPhone: false },
   { to: "/stats", label: "Stats", icon: "chart" },
+  { to: "/equipment", label: "Equipment", icon: "equipment" },
   { to: "/add", label: "Add", icon: "add" },
-  { to: "/settings", label: "Settings", icon: "settings" },
+  { to: "/settings", label: "Settings", isOnPhone: false },
 ];
 
 function TopNav() {

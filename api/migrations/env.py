@@ -2,7 +2,7 @@ from alembic import context
 from sqlalchemy import create_engine
 
 import app.activities.models
-import app.bikes.models
+import app.equipment.models
 import app.garmin.models
 import app.goals.models
 import app.routes.models

@@ -7,8 +7,8 @@ import "./index.css";
 
 import AddActivity from "./components/AddActivity/AddActivity";
 import addActivityLoader from "./components/AddActivity/loader";
-import Bikes from "./components/Bikes/Bikes";
-import bikesLoader from "./components/Bikes/loader";
+import Equipment from "./components/Equipment/Equipment";
+import equipmentLoader from "./components/Equipment/loader";
 import Goals from "./components/Goals/Goals";
 import goalsLoader from "./components/Goals/loader";
 import Heatmap from "./components/Heatmap/Heatmap";
@@ -46,7 +46,7 @@ const router = createBrowserRouter([
           { path: "/", element: <Home />, loader: homeLoader },
           { path: "activities", element: <Activities />, loader: activitiesLoader },
           { path: "activities/:activityId", element: <Activity />, loader: activityLoader },
-          { path: "bikes", element: <Bikes />, loader: bikesLoader },
+          { path: "equipment", element: <Equipment />, loader: equipmentLoader },
           { path: "heatmap", element: <Heatmap />, loader: heatmapLoader },
           { path: "routes", element: <Routes />, loader: routesLoader },
           { path: "routes/new", element: <RoutePlanner />, loader: routePlannerLoader },

@@ -121,7 +121,7 @@ uv run pytest
 uv run ruff check . && uv run ruff format .
 ```
 
-The browser tests need Chrome, and use the app from the first command above. **They delete every activity, goal, bike and route in it.** They need it to use `e2e/fake-services.js` in place of the real address search and route planner, so start the app with these first:
+The browser tests need Chrome, and use the app from the first command above. **They delete every activity, goal, route and piece of equipment in it.** They need it to use `e2e/fake-services.js` in place of the real address search and route planner, so start the app with these first:
 
 ```bash
 export PLACES_URL=http://host.docker.internal:8099 ROUTING_URL=http://host.docker.internal:8099

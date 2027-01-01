@@ -31,7 +31,7 @@ class Activity(Timestamped, Base):
         UniqueConstraint("user_id", "file_id", name="activities_file_id_key"),
         # For the timeline, months and goals, and for finding activities at the same time.
         Index("activities_user_local_start_idx", "user_id", "local_start", "id"),
-        Index("activities_bike_idx", "bike_id", "local_start"),
+        Index("activities_equipment_idx", "equipment_id", "local_start"),
         Index("activities_user_started_at_idx", "user_id", "started_at"),
     )
 
@@ -43,7 +43,7 @@ class Activity(Timestamped, Base):
     # Identifies the recording, so that one activity can't be added twice. See imports/fit.py.
     file_id: Mapped[str | None] = mapped_column(Text)
 
-    bike_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("bikes.id", ondelete="SET NULL"))
+    equipment_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("equipment.id", ondelete="SET NULL"))
 
     # The planned route that the user chose. Its way is copied to path, so that changing the route later doesn't change
     # what they did.

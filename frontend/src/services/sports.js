@@ -5,7 +5,7 @@ export const sports = {
     one: "ride",
     many: "rides",
     icon: "bike",
-    usesBike: true,
+    equipment: "bike",
     usesPace: false,
     // Turns of the pedals.
     cadence: { unit: "rpm", times: 1 },
@@ -15,7 +15,7 @@ export const sports = {
     one: "run",
     many: "runs",
     icon: "run",
-    usesBike: false,
+    equipment: "shoes",
     // Shows minutes for each kilometre or mile, instead of speed.
     usesPace: true,
     // Steps of both feet. The recording only counts one.

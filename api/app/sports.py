@@ -1,7 +1,11 @@
 """The sports that the app knows. To add one, add it here and in frontend/src/services/sports.js."""
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, get_args
+
+# The database doesn't check these either. Each also needs an entry in frontend/src/components/Equipment/Equipment.jsx.
+EquipmentKind = Literal["bike", "shoes"]
+EQUIPMENT_KINDS = get_args(EquipmentKind)
 
 
 @dataclass(frozen=True)
@@ -20,7 +24,8 @@ class Sport:
     speed_record_distance: int
     # What kind of traveller Valhalla plans routes for.
     routing: str
-    uses_bike: bool = False
+    # What wears out while doing it, if anything.
+    equipment: EquipmentKind | None = None
 
 
 SPORTS = {
@@ -32,7 +37,7 @@ SPORTS = {
         words=("cycl", "bik", "ride", "riding"),
         speed_record_distance=10_000,
         routing="bicycle",
-        uses_bike=True,
+        equipment="bike",
     ),
     "running": Sport(
         noun="run",
@@ -44,6 +49,7 @@ SPORTS = {
         words=("run", "jog"),
         speed_record_distance=3_000,
         routing="pedestrian",
+        equipment="shoes",
     ),
 }
 # The database doesn't check this, so that adding a sport needs no migration.

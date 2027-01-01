@@ -25,12 +25,12 @@ const ActivityMap = lazy(() => import("../ActivityMap/ActivityMap"));
 const ActivityCharts = lazy(() => import("../ActivityCharts/ActivityCharts"));
 
 function Activity() {
-  const { activity, recording, config, bikes, routes } = useLoaderData();
+  const { activity, recording, config, equipment, routes } = useLoaderData();
   const { units } = useUser();
   const [dialog, setDialog] = useState(null);
   // The point of the recording under the mouse, on any chart.
   const [point, setPoint] = useState(null);
-  const bike = bikes.find(({ id }) => id === activity.bike_id);
+  const used = equipment.find(({ id }) => id === activity.equipment_id);
   const route = routes.find(({ id }) => id === activity.route_id);
   const sport = sports[activity.sport];
   const showSpeed = sport.usesPace ? formatPace : formatSpeed;
@@ -90,7 +90,7 @@ function Activity() {
             })}
             {` · ${sport.name}`}
             {activity.indoor && " · Indoor"}
-            {bike && ` · ${bike.name}`}
+            {used && ` · ${used.name}`}
             {activity.source === "manual" && " · Added by hand"}
             {route && (
               <>
@@ -159,7 +159,7 @@ function Activity() {
       {dialog === "edit" && (
         <EditDialog
           activity={activity}
-          bikes={bikes}
+          equipment={equipment}
           routes={routes}
           units={units}
           onClose={() => setDialog(null)}
@@ -172,7 +172,7 @@ function Activity() {
   );
 }
 
-function EditDialog({ activity, bikes, routes, units, onClose }) {
+function EditDialog({ activity, equipment, routes, units, onClose }) {
   const { revalidate } = useRevalidator();
   const [error, setError] = useState(null);
   const isManual = activity.source === "manual";
@@ -202,7 +202,7 @@ function EditDialog({ activity, bikes, routes, units, onClose }) {
       <form id="edit-activity" className="stack" onSubmit={onSubmit}>
         <ActivityForm
           activity={activity}
-          bikes={bikes}
+          equipment={equipment}
           routes={routes}
           isManual={isManual}
         />

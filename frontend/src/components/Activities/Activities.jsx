@@ -37,9 +37,6 @@ function Activities() {
         <Link to="/heatmap" className="button">
           Heatmap
         </Link>
-        <Link to="/bikes" className="button">
-          Bikes
-        </Link>
       </div>
       <div className="row activity-filters">
         {data.sports.length > 1 && (

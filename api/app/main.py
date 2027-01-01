@@ -15,10 +15,10 @@ from app import frontend
 from app.activities.router import router as activities_router
 from app.activities.service import ActivityNotFound
 from app.auth import build_authenticator, check_origin
-from app.bikes.router import router as bikes_router
-from app.bikes.service import BikeNotFound
 from app.config import Settings, get_settings
 from app.db import SessionDep, build_engine, build_sessionmaker
+from app.equipment.router import router as equipment_router
+from app.equipment.service import EquipmentNotFound
 from app.export.router import router as export_router
 from app.garmin.keys import KeyBox
 from app.garmin.router import router as garmin_router
@@ -105,7 +105,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.add_exception_handler(RequestValidationError, invalid_request)
     app.add_exception_handler(ActivityNotFound, not_found)
-    app.add_exception_handler(BikeNotFound, not_found)
+    app.add_exception_handler(EquipmentNotFound, not_found)
     app.add_exception_handler(RouteNotFound, not_found)
     app.add_api_route("/health", health, methods=["GET"], include_in_schema=False)
 
@@ -116,7 +116,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(activities_router)
     api.include_router(goals_router)
     api.include_router(stats_router)
-    api.include_router(bikes_router)
+    api.include_router(equipment_router)
     api.include_router(export_router)
     api.include_router(places_router)
     api.include_router(routes_router)
