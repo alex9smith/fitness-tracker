@@ -5,6 +5,8 @@ import httpx
 import pytest
 
 from app.path import encode, metres_between
+from tests.test_activities import MANUAL, add, upload
+from tests.test_activities import URL as ACTIVITIES
 
 URL = "/api/v1/routes"
 # About 1.1 km apart, going north.
@@ -207,3 +209,45 @@ async def test_routes_are_private(client, make_client, valhalla):
     for request in (other.get(url), other.get(f"{url}/gpx"), other.put(url, json=new), other.delete(url)):
         assert (await request).status_code == 404
     assert len((await client.get(URL)).json()) == 1
+
+
+async def test_activity_on_a_route(client, make_client, valhalla):
+    route = await add_route(client)
+    activity = await add(client, sport="running", route_id=route["id"])
+    url = f"{ACTIVITIES}/{activity['id']}"
+    assert activity["thumbnail"] == route["thumbnail"]
+    recording = (await client.get(f"{url}/recording")).json()
+    assert (recording["time"], recording["latitude"], recording["longitude"]) == ([], [50, 50.02], [-20, -20])
+    assert len((await client.get(f"{ACTIVITIES}/paths")).json()) == 1
+
+    # Changing the route, or removing it, doesn't change what was done.
+    changes = {"name": "Short", "sport": "running", "waypoints": PLACES[:2]}
+    await client.put(f"{URL}/{route['id']}", json=changes)
+    await client.patch(url, json={"name": "Same", "route_id": route["id"]})
+    assert (await client.get(f"{url}/recording")).json() == recording
+    await client.delete(f"{URL}/{route['id']}")
+    activity = (await client.get(url)).json()
+    assert activity["route_id"] is None
+    assert activity["thumbnail"] == route["thumbnail"]
+    await client.patch(url, json={"name": "Still the same", "route_id": None})
+    assert (await client.get(f"{url}/recording")).json() == recording
+
+    other = await add_route(client, waypoints=PLACES[:2])
+    await client.patch(url, json={"route_id": other["id"]})
+    assert (await client.get(f"{url}/recording")).json()["latitude"] == [50, 50.01]
+    await client.patch(url, json={"route_id": None})
+    assert (await client.get(f"{url}/recording")).json()["latitude"] is None
+    assert (await client.get(url)).json()["thumbnail"] is None
+
+
+async def test_activity_on_a_route_that_cannot_be_used(client, make_client, valhalla):
+    route = await add_route(client)
+    other = make_client(dev_user_email="other@example.com")
+    assert (await other.post(ACTIVITIES, json={**MANUAL, "route_id": route["id"]})).status_code == 404
+    assert (await other.get(ACTIVITIES)).json()["activities"] == []
+    mine = await add(other)
+    assert (await other.patch(f"{ACTIVITIES}/{mine['id']}", json={"route_id": route["id"]})).status_code == 404
+    # Where a recorded activity went comes from its file.
+    recorded = (await upload(client)).json()
+    changes = {"route_id": route["id"]}
+    assert (await client.patch(f"{ACTIVITIES}/{recorded['id']}", json=changes)).status_code == 422

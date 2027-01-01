@@ -45,6 +45,10 @@ class Activity(Timestamped, Base):
 
     bike_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("bikes.id", ondelete="SET NULL"))
 
+    # The planned route that the user chose. Its way is copied to path, so that changing the route later doesn't change
+    # what they did.
+    route_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("routes.id", ondelete="SET NULL"))
+
     # One of the names in sports.py.
     sport: Mapped[str] = mapped_column(Text)
     name: Mapped[str] = mapped_column(Text)
@@ -69,7 +73,7 @@ class Activity(Timestamped, Base):
     calories: Mapped[int | None] = mapped_column(Integer)
     # A few [latitude, longitude] points, for the small picture in the timeline.
     thumbnail: Mapped[list[list[float]] | None] = mapped_column(JSONB(none_as_null=True))
-    # The whole route, for the heatmap. See path.py. Only loaded when it's asked for.
+    # Where it went, for the heatmap. See path.py. Only loaded when it's asked for.
     path: Mapped[str | None] = mapped_column(Text, deferred=True)
 
 

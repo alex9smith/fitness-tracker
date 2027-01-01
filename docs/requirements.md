@@ -1,7 +1,7 @@
 ## Functional requirements
 
 1. Rides and runs recorded on a Garmin watch or bike computer arrive without doing anything afterwards
-2. Can upload a FIT, GPX or TCX file, or add an activity by hand, including indoor ones. Connecting to Garmin is optional
+2. Can upload a FIT, GPX or TCX file, or add an activity by hand, including indoor ones and ones on a planned route. Connecting to Garmin is optional
 3. Can see a timeline of activities, or of one sport
 4. Can see an activity on a map, with its speed or pace, elevation and heart rate
 5. Can set weekly, monthly and yearly goals for each sport, for the number of sessions and the distance, and see progress towards them

@@ -71,7 +71,7 @@ function Upload() {
 }
 
 function AddByHand() {
-  const { latestSport } = useLoaderData();
+  const { latestSport, routes, route } = useLoaderData();
   const { units } = useUser();
   const navigate = useNavigate();
   const form = useRef(null);
@@ -105,7 +105,12 @@ function AddByHand() {
         onChange={() => setError(null)}
       >
         <h2>Add by hand</h2>
-        <ActivityForm defaultSport={latestSport} />
+        <ActivityForm
+          key={route?.id}
+          defaultSport={latestSport}
+          routes={routes}
+          defaultRoute={route}
+        />
         {error && (
           <div role="alert" className="notice-danger">
             {error.message}

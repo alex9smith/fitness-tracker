@@ -41,6 +41,8 @@ ACTIVITY_COLUMNS = [
     "average_cadence",
     "average_power",
     "calories",
+    # Matches routes.csv.
+    "route_id",
 ]
 README = """Your data from Fitness tracker.
 

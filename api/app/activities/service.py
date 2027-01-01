@@ -24,6 +24,8 @@ from app.activities.schemas import (
 from app.activities.zones import find_zones
 from app.bikes import service as bikes
 from app.garmin.models import SkippedGarminActivity
+from app.path import decode, encode, simplify
+from app.routes import service as routes
 from app.sports import SPORTS
 from app.users.models import User
 from app.users.service import timezone_of
@@ -31,6 +33,8 @@ from app.users.service import timezone_of
 PAGE_SIZE = 30
 # More than this many points makes no difference on a screen.
 RECORDING_POINTS = 2000
+# In metres. Closer than the usual, because the activity has nothing else to draw its map with.
+ROUTE_TOLERANCE = 2
 RECORDED = ["time", "latitude", "longitude", "distance", "speed", "elevation", "heart_rate"]
 
 
@@ -145,13 +149,23 @@ def average_speed(distance: float | None, moving_time: int) -> float | None:
     return distance / moving_time if distance else None
 
 
+async def follow_route(session: AsyncSession, user: User, activity: Activity, route_id: uuid.UUID | None) -> None:
+    activity.route_id = route_id
+    activity.path = activity.thumbnail = None
+    if route_id:
+        # This also makes sure that it's the user's own.
+        route = await routes.get_route(session, user, route_id)
+        activity.path = encode(simplify([point[:2] for leg in route.legs for point in leg], ROUTE_TOLERANCE))
+        activity.thumbnail = route.thumbnail
+
+
 async def add_manual_activity(session: AsyncSession, user: User, new: NewActivity) -> Activity:
     started_at = new.local_start.replace(tzinfo=timezone_of(user)).astimezone(UTC)
     if not new.allow_overlap:
         overlap = await find_overlap(session, user, started_at, new.moving_time)
         if overlap:
             raise ActivityOverlaps(overlap)
-    values = new.model_dump(exclude={"allow_overlap", "name"})
+    values = new.model_dump(exclude={"allow_overlap", "name", "route_id"})
     activity = Activity(
         **values,
         user_id=user.id,
@@ -162,6 +176,7 @@ async def add_manual_activity(session: AsyncSession, user: User, new: NewActivit
         duration=new.moving_time,
         average_speed=average_speed(new.distance, new.moving_time),
     )
+    await follow_route(session, user, activity, new.route_id)
     session.add(activity)
     await session.commit()
     return activity
@@ -172,7 +187,11 @@ async def change_activity(session: AsyncSession, user: User, activity: Activity,
         # Makes sure that it's the user's own.
         await bikes.get_bike(session, user, changes.bike_id)
     old_start = activity.local_start
-    for name, value in changes.model_dump(exclude_unset=True).items():
+    values = changes.model_dump(exclude_unset=True)
+    # Only when it's different, because the route may have changed since.
+    if "route_id" in values and values.pop("route_id") != activity.route_id:
+        await follow_route(session, user, activity, changes.route_id)
+    for name, value in values.items():
         setattr(activity, name, value)
     if not SPORTS[activity.sport].uses_bike:
         activity.bike_id = None
@@ -200,7 +219,11 @@ async def get_recording(session: AsyncSession, user: User, activity_id: uuid.UUI
     activity = await get_activity(session, user, activity_id)
     streams = await session.get(ActivityStreams, activity.id)
     if streams is None:
-        return ActivityRecording(time=[])
+        path = await session.scalar(select(Activity.path).where(Activity.id == activity.id))
+        if not path:
+            return ActivityRecording(time=[])
+        latitude, longitude = zip(*decode(path), strict=True)
+        return ActivityRecording(time=[], latitude=latitude, longitude=longitude)
     zones = find_zones(streams.time, streams.heart_rate, user.max_heart_rate)
     step = math.ceil(len(streams.time) / RECORDING_POINTS)
     values = {name: (getattr(streams, name) or [])[::step] for name in RECORDED}

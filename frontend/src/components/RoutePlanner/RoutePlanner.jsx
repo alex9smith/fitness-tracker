@@ -218,9 +218,18 @@ function Planner() {
               </div>
             </form>
             {route && !hasChanges && (
-              <a href={apiClient.getGpxUrl(route.id)} className="button" download>
-                Download as GPX
-              </a>
+              <>
+                <a
+                  href={apiClient.getGpxUrl(route.id)}
+                  className="button"
+                  download
+                >
+                  Download as GPX
+                </a>
+                <Link to={`/add?route=${route.id}`} className="button">
+                  Add an activity on this route
+                </Link>
+              </>
             )}
           </section>
 

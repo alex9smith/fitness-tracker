@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from "react";
-import { useLoaderData, useNavigate, useRevalidator } from "react-router";
+import { Link, useLoaderData, useNavigate, useRevalidator } from "react-router";
 import { apiClient } from "../../services/apiClient";
 import {
   formatDistance,
@@ -25,12 +25,13 @@ const ActivityMap = lazy(() => import("../ActivityMap/ActivityMap"));
 const ActivityCharts = lazy(() => import("../ActivityCharts/ActivityCharts"));
 
 function Activity() {
-  const { activity, recording, config, bikes } = useLoaderData();
+  const { activity, recording, config, bikes, routes } = useLoaderData();
   const { units } = useUser();
   const [dialog, setDialog] = useState(null);
   // The point of the recording under the mouse, on any chart.
   const [point, setPoint] = useState(null);
   const bike = bikes.find(({ id }) => id === activity.bike_id);
+  const route = routes.find(({ id }) => id === activity.route_id);
   const sport = sports[activity.sport];
   const showSpeed = sport.usesPace ? formatPace : formatSpeed;
   const recorded = getMeasures(activity.sport).filter(({ key }) => recording[key]);
@@ -91,6 +92,12 @@ function Activity() {
             {activity.indoor && " · Indoor"}
             {bike && ` · ${bike.name}`}
             {activity.source === "manual" && " · Added by hand"}
+            {route && (
+              <>
+                {" · Route: "}
+                <Link to={`/routes/${route.id}`}>{route.name}</Link>
+              </>
+            )}
           </span>
         </div>
         <button
@@ -122,7 +129,7 @@ function Activity() {
       <Suspense fallback={<div className="panel">Loading…</div>}>
         {recording.latitude && (
           <ActivityMap
-            key={activity.id}
+            key={`${activity.id} ${activity.route_id}`}
             recording={recording}
             measures={recorded}
             styleUrl={config.map_style_url}
@@ -153,6 +160,7 @@ function Activity() {
         <EditDialog
           activity={activity}
           bikes={bikes}
+          routes={routes}
           units={units}
           onClose={() => setDialog(null)}
         />
@@ -164,7 +172,7 @@ function Activity() {
   );
 }
 
-function EditDialog({ activity, bikes, units, onClose }) {
+function EditDialog({ activity, bikes, routes, units, onClose }) {
   const { revalidate } = useRevalidator();
   const [error, setError] = useState(null);
   const isManual = activity.source === "manual";
@@ -192,7 +200,12 @@ function EditDialog({ activity, bikes, units, onClose }) {
       }
     >
       <form id="edit-activity" className="stack" onSubmit={onSubmit}>
-        <ActivityForm activity={activity} bikes={bikes} isManual={isManual} />
+        <ActivityForm
+          activity={activity}
+          bikes={bikes}
+          routes={routes}
+          isManual={isManual}
+        />
         {error && (
           <div role="alert" className="notice-danger">
             {error}

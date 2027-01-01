@@ -27,6 +27,10 @@ The user chooses waypoints. The way from one to the next is a leg.
 - Saved routes keep their legs, so they stay the same when the map or the service changes. Opening one puts its legs in the server's memory, so only what the user changes is planned again.
 - The public server has a limit of 150 km in one request, so long routes are asked for in parts.
 
+### Activities on a route
+
+An activity added by hand can have a planned route, which fills in the distance and climbing. The activity gets its own copy of the way, so changing or deleting the route later doesn't change what was done. It counts on the heatmap too.
+
 ### Elevation
 
 It comes with the legs, every 30 metres. It's from satellites and surveys of the ground, so bridges and tunnels can look like hills. Climbs of less than 3 metres don't count, the same as for recorded activities.

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  formatDistance,
   fromDistance,
   fromHeight,
   heightUnit,
@@ -26,11 +27,53 @@ function now(timeZone) {
 }
 
 // The fields for adding an activity, or for changing one. Use readForm with the form to get what the API needs.
-function ActivityForm({ activity, defaultSport, bikes = [], isManual = true }) {
+function ActivityForm({
+  activity,
+  defaultSport,
+  defaultRoute,
+  bikes = [],
+  routes = [],
+  isManual = true,
+}) {
   const { units, timezone } = useUser();
-  const [sport, setSport] = useState(activity?.sport ?? defaultSport);
+  const start = activity ?? defaultRoute;
+  const [sport, setSport] = useState(start?.sport ?? defaultSport);
+
+  // Fills in what the route says. All of it can still be changed.
+  function onRoute(e) {
+    const route = routes.find(({ id }) => id === e.target.value);
+    if (!route) {
+      return;
+    }
+    const { name, distance, ascent } = e.target.form.elements;
+    if (!activity) {
+      name.value = route.name;
+    }
+    distance.value = shown(toDistance(route.distance, units), 2);
+    ascent.value = shown(route.ascent && toHeight(route.ascent, units));
+    setSport(route.sport);
+  }
+
   return (
     <>
+      {isManual && routes.length > 0 && (
+        <label className="field">
+          Planned route
+          <select
+            name="route_id"
+            className="input"
+            defaultValue={activity?.route_id ?? defaultRoute?.id ?? ""}
+            onChange={onRoute}
+          >
+            <option value="">None</option>
+            {routes.map(({ id, name, distance }) => (
+              <option key={id} value={id}>
+                {name} ({formatDistance(distance, units)})
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <label className="field">
         Sport
         <SportSelect name="sport" value={sport} onChange={setSport} />
@@ -42,7 +85,7 @@ function ActivityForm({ activity, defaultSport, bikes = [], isManual = true }) {
           className="input"
           maxLength={200}
           required={Boolean(activity)}
-          defaultValue={activity?.name}
+          defaultValue={start?.name}
           placeholder={activity ? undefined : "Chosen for you if you leave it empty"}
         />
       </label>
@@ -92,7 +135,7 @@ function ActivityForm({ activity, defaultSport, bikes = [], isManual = true }) {
                 min="0"
                 step="any"
                 defaultValue={shown(
-                  activity?.distance && toDistance(activity.distance, units),
+                  start?.distance && toDistance(start.distance, units),
                   2
                 )}
               />
@@ -107,7 +150,9 @@ function ActivityForm({ activity, defaultSport, bikes = [], isManual = true }) {
                 className="input"
                 min="0"
                 step="any"
-                defaultValue={shown(activity?.ascent && toHeight(activity.ascent, units))}
+                defaultValue={shown(
+                  start?.ascent && toHeight(start.ascent, units)
+                )}
               />
             </label>
             <label className="field">
@@ -197,6 +242,9 @@ export function readForm(element, units, isManual = true) {
   };
   if (form.has("bike_id")) {
     activity.bike_id = form.get("bike_id") || null;
+  }
+  if (form.has("route_id")) {
+    activity.route_id = form.get("route_id") || null;
   }
   if (form.get("name").trim()) {
     activity.name = form.get("name");

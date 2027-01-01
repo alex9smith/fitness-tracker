@@ -97,3 +97,31 @@ test("the planner fits on a phone", async ({ page, api }) => {
   await page.getByRole("link", { name: "Set a goal" }).click();
   await expect(page.getByRole("heading", { name: "Goals" })).toBeVisible();
 });
+
+test("adding an activity by hand on a saved route", async ({ page, api }) => {
+  const far = { latitude: 50.1, longitude: -20 };
+  const short = await api.addRoute({ name: "Short", sport: "running", waypoints: [home, near].map(({ latitude, longitude }) => ({ latitude, longitude })) });
+  await api.addRoute({ name: "Long", waypoints: [far, near] });
+  await page.goto(`/routes/${short.id}`);
+  await page.getByRole("link", { name: "Add an activity on this route" }).click();
+  const form = page.locator("form");
+  await expect(form.getByLabel("Distance")).toHaveValue("1.11");
+  await expect(form.getByLabel("Sport")).toHaveValue("running");
+  await form.getByLabel("Planned route").selectOption("Long (10.0 km)");
+  await expect(form.getByLabel("Sport")).toHaveValue("cycling");
+  await expect(form.getByLabel("Name")).toHaveValue("Long");
+  await expect(form.getByLabel("Climbing")).not.toHaveValue("");
+  await form.getByLabel("Hours").fill("0");
+  await form.getByLabel("Minutes").fill("30");
+  await form.getByRole("button", { name: "Add activity" }).click();
+
+  await expect(page.getByRole("heading", { name: "Long" })).toBeVisible();
+  await expect(page.getByText("20.0 km/h")).toBeVisible();
+  await expect(page.locator(".activity-map")).toHaveAttribute("data-drawn", "true");
+  await expect(page.getByLabel("Colour by")).toHaveCount(0);
+  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("dialog").getByLabel("Planned route").selectOption("None");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.locator(".activity-map")).toHaveCount(0);
+  await expect(page.getByText("20.0 km/h")).toBeVisible();
+});

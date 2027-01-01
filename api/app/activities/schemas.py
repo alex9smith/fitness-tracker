@@ -45,6 +45,7 @@ class ActivitySummary(BaseModel):
 
 class ActivityDetails(ActivitySummary):
     bike_id: uuid.UUID | None
+    route_id: uuid.UUID | None
     notes: str
     max_speed: float | None
     max_heart_rate: int | None
@@ -62,7 +63,10 @@ class HeartRateZone(BaseModel):
 
 
 class ActivityRecording(BaseModel):
-    """Lists of the same length. One is null if nothing recorded it, and all are if the activity has no recording."""
+    """Lists of the same length. One is null if nothing recorded it, and all are if the activity has no recording.
+
+    An activity that was added by hand with a planned route only has the latitude and longitude.
+    """
 
     # Seconds since the start.
     time: list[int]
@@ -111,6 +115,8 @@ class NewActivity(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     sport: SportName
+    # One of the user's planned routes.
+    route_id: uuid.UUID | None = None
     name: Name | None = None
     notes: Notes = ""
     indoor: bool = False
@@ -138,6 +144,7 @@ class ActivityChanges(BaseModel):
 
 
 class ManualActivityChanges(ActivityChanges):
+    route_id: uuid.UUID | None = None
     local_start: Annotated[NaiveDatetime, AfterValidator(check_year)] = datetime.min
     moving_time: Seconds = 1
     distance: Metres | None = None
