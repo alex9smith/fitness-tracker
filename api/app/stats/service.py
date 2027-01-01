@@ -44,18 +44,24 @@ async def get_years(session: AsyncSession, user: User, sport: str) -> list[YearT
         )
         .where(Activity.user_id == user.id, Activity.sport == sport)
         .group_by(year, month)
-        .order_by(year.desc())
     )
     years: dict[int, YearTotals] = {}
+
+    def find_year(number: int) -> YearTotals:
+        empty = YearTotals(year=number, activities=0, distance=0, moving_time=0, ascent=0, months=[0] * 12)
+        return years.setdefault(number, empty)
+
     for year_number, month_number, activities, distance, moving_time, ascent in rows:
-        empty = YearTotals(year=year_number, activities=0, distance=0, moving_time=0, ascent=0, months=[0] * 12)
-        totals = years.setdefault(int(year_number), empty)
+        totals = find_year(int(year_number))
         totals.activities += activities
         totals.distance += distance
         totals.moving_time += moving_time
         totals.ascent += ascent
         totals.months[int(month_number) - 1] = distance
-    return list(years.values())
+    if years:
+        # So that a new year shows from its first day, before there is anything in it.
+        find_year(today(user).year)
+    return sorted(years.values(), key=lambda totals: totals.year, reverse=True)
 
 
 async def get_records(session: AsyncSession, user: User, sport: str) -> list[Record]:

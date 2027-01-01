@@ -51,6 +51,14 @@ async def test_years(client):
     assert result["totals"] == {"activities": 3, "distance": 4000, "moving_time": 10800, "ascent": 10}
 
 
+async def test_this_year_is_always_there(client):
+    await add(client, local_start="2024-05-05T10:00:00", distance=1000)
+    result = await get(client)
+    assert [(year["year"], year["activities"]) for year in result["years"]] == [(2026, 0), (2024, 1)]
+    assert result["years"][0]["months"] == [0] * 12
+    assert result["totals"]["activities"] == 1
+
+
 async def test_records(client):
     short = await activity(client, 1, distance=5000, moving_time=300, ascent=0)
     first = await activity(client, 9, distance=20000, moving_time=3600)
