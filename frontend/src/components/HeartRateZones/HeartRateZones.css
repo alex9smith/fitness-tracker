@@ -26,7 +26,7 @@
   text-align: right;
 }
 
-@media (max-width: 799px) {
+@media (max-width: 899px) {
   .zones li {
     grid-template-columns: 1fr auto;
     gap: 4px 12px;

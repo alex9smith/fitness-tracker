@@ -14,7 +14,8 @@ def photon(client):
         requests.append(request)
         return answers[-1]
 
-    client._transport.app.state.photon.transport = httpx.MockTransport(answer)
+    service = client._transport.app.state.photon
+    service.transport, service.gap = httpx.MockTransport(answer), 0
     return answers, requests
 
 

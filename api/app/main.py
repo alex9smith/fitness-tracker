@@ -28,6 +28,9 @@ from app.logging import configure_logging
 from app.outside import Service
 from app.places.router import router as places_router
 from app.protection import Protection
+from app.routes.planner import Planner
+from app.routes.router import router as routes_router
+from app.routes.service import RouteNotFound
 from app.stats.router import router as stats_router
 from app.users.dependencies import current_user
 from app.users.router import router as users_router
@@ -87,6 +90,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         settings.garmin_api_url,
     )
     app.state.photon = Service(settings.places_url, "The address search")
+    app.state.planner = Planner(Service(settings.routing_url, "The route planner"))
     app.state.cors_origins = settings.cors_origin_list
     app.state.authenticator = build_authenticator(settings)
 
@@ -102,6 +106,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_exception_handler(RequestValidationError, invalid_request)
     app.add_exception_handler(ActivityNotFound, not_found)
     app.add_exception_handler(BikeNotFound, not_found)
+    app.add_exception_handler(RouteNotFound, not_found)
     app.add_api_route("/health", health, methods=["GET"], include_in_schema=False)
 
     # Every API route needs a user. Routes also ask for it themselves, to find that user's own data.
@@ -114,6 +119,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(bikes_router)
     api.include_router(export_router)
     api.include_router(places_router)
+    api.include_router(routes_router)
     api.include_router(garmin_router)
     app.include_router(api)
 

@@ -5,6 +5,7 @@ import app.activities.models
 import app.bikes.models
 import app.garmin.models
 import app.goals.models
+import app.routes.models
 import app.users.models  # noqa: F401
 from app.config import get_settings
 from app.db import Base

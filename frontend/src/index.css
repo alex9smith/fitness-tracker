@@ -140,7 +140,7 @@ select.input {
   color: #7c1d12;
 }
 
-@media (max-width: 799px) {
+@media (max-width: 899px) {
   .page {
     padding: 14px 16px calc(96px + env(safe-area-inset-bottom));
   }

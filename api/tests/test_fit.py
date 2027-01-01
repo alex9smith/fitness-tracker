@@ -4,7 +4,8 @@ from datetime import UTC, datetime
 
 import pytest
 
-from app.imports import file, path
+from app import path
+from app.imports import file
 from app.imports.file import unzip
 from app.imports.fit import parse_fit
 from app.imports.parsed import ImportFailed

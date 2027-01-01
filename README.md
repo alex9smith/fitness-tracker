@@ -22,18 +22,19 @@ Anyone the Access policy lets in gets an account on their first visit. There is 
 
 ### Settings
 
-| Variable                | Use                                                                                  |
-| ----------------------- | ------------------------------------------------------------------------------------ |
-| `DB_PASSWORD`           | The database password. It goes into a URL, so use only letters and digits            |
-| `DATA_DIR`              | The folder on the server that holds the database                                     |
-| `SECRET_KEY`            | At least 32 characters, such as from `openssl rand -hex 32`                          |
-| `ACCESS_TEAM_DOMAIN`    | The Cloudflare Access team domain, such as `my-team.cloudflareaccess.com`            |
-| `ACCESS_AUD`            | The audience (AUD) tag of the Access application in front of this one                |
-| `SYNC_INTERVAL_MINUTES` | Optional. How often to check Garmin for new activities. Defaults to 30               |
-| `GARMIN_API_URL`        | Optional. Where to find Garmin's Personal API, if it moves                           |
-| `MAP_STYLE_URL`         | Optional. The [MapLibre](https://maplibre.org) style for maps                        |
-| `PLACES_URL`            | Optional. The [Photon](https://github.com/komoot/photon) server that finds addresses |
-| `IMAGE_TAG`             | Optional. The image to run. Defaults to `main`                                       |
+| Variable                | Use                                                                                     |
+| ----------------------- | --------------------------------------------------------------------------------------- |
+| `DB_PASSWORD`           | The database password. It goes into a URL, so use only letters and digits               |
+| `DATA_DIR`              | The folder on the server that holds the database                                        |
+| `SECRET_KEY`            | At least 32 characters, such as from `openssl rand -hex 32`                             |
+| `ACCESS_TEAM_DOMAIN`    | The Cloudflare Access team domain, such as `my-team.cloudflareaccess.com`               |
+| `ACCESS_AUD`            | The audience (AUD) tag of the Access application in front of this one                   |
+| `SYNC_INTERVAL_MINUTES` | Optional. How often to check Garmin for new activities. Defaults to 30                  |
+| `GARMIN_API_URL`        | Optional. Where to find Garmin's Personal API, if it moves                              |
+| `MAP_STYLE_URL`         | Optional. The [MapLibre](https://maplibre.org) style for maps                           |
+| `PLACES_URL`            | Optional. The [Photon](https://github.com/komoot/photon) server that finds addresses    |
+| `ROUTING_URL`           | Optional. The [Valhalla](https://github.com/valhalla/valhalla) server that plans routes |
+| `IMAGE_TAG`             | Optional. The image to run. Defaults to `main`                                          |
 
 ### Getting activities from Garmin
 
@@ -60,6 +61,14 @@ Maps come from [OpenFreeMap](https://openfreemap.org) by default, which is free 
 People can save where they live, in Settings. It's optional, only they see it in the app, and it's for planning routes.
 
 Searching for an address asks [komoot's Photon server](https://photon.komoot.io), which is free for occasional use. It gets what was typed and your server's address, and nothing about who asked. Clicking the map instead doesn't ask it anything. Set `PLACES_URL` to use your own Photon server.
+
+### Planning routes
+
+People can plan a route on a map, see its distance and climbing, and download it as a GPX file. To follow it on a Garmin device, import the file as a course in Garmin Connect.
+
+Routes and elevation come from [the Valhalla server that FOSSGIS runs for OpenStreetMap](https://valhalla.openstreetmap.de), which is free and needs no key. It gets the points of the route and your server's address, and nothing about who asked. The points can show where someone lives.
+
+It's run by volunteers, with limited capacity, so the app asks it for one thing at a time, at most once a second, and remembers the answers. That suits a few people. For more, [run your own](https://github.com/valhalla/valhalla/tree/master/docker) and set `ROUTING_URL`. Everything else works without it.
 
 ### Backups
 
@@ -112,7 +121,12 @@ uv run pytest
 uv run ruff check . && uv run ruff format .
 ```
 
-The browser tests need Chrome, and use the app from the first command above. **They delete every activity, goal and bike in it.**
+The browser tests need Chrome, and use the app from the first command above. **They delete every activity, goal, bike and route in it.** They need it to use `e2e/fake-services.js` in place of the real address search and route planner, so start the app with these first:
+
+```bash
+export PLACES_URL=http://host.docker.internal:8099 ROUTING_URL=http://host.docker.internal:8099
+```
+
 
 ```bash
 cd e2e

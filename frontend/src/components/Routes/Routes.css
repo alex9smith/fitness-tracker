@@ -1,0 +1,24 @@
+.routes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.routes-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0;
+}
+.routes-item + .routes-item {
+  border-top: 1px solid var(--line);
+}
+.routes-name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.routes-name a {
+  font-weight: 600;
+}

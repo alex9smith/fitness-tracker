@@ -5,6 +5,7 @@ import zipfile
 from tests.fit_files import make_fit
 from tests.test_activities import add, upload
 from tests.test_bikes import add_bike, add_part
+from tests.test_routes import add_route, valhalla  # noqa: F401
 
 
 async def export(client):
@@ -18,7 +19,8 @@ def read(archive, name):
     return list(csv.DictReader(io.StringIO(archive.read(name).decode())))
 
 
-async def test_export(client):
+async def test_export(client, valhalla):  # noqa: F811
+    route = await add_route(client)
     bike = await add_bike(client)
     await add_part(client, bike)
     await client.put("/api/v1/goals/cycling/week/activities", json={"target": 3})
@@ -40,6 +42,8 @@ async def test_export(client):
     assert manual["name"] == '\'=HYPERLINK("http://evil.test")'
     assert [(goal["period"], goal["target"]) for goal in read(archive, "goals.csv")] == [("week", "3.0")]
     assert [item["name"] for item in read(archive, "bikes.csv")] == ["Road"]
+    assert [item["id"] for item in read(archive, "routes.csv")] == [route["id"]]
+    assert b"<trkpt" in archive.read(f"routes/{route['id']}.gpx")
     settings = read(archive, "settings.csv")[0]
     assert (settings["units"], settings["home_name"], settings["home_latitude"]) == ("km", "Leith", "55.97")
     assert [(part["bike"], part["name"]) for part in read(archive, "parts.csv")] == [("Road", "Chain")]

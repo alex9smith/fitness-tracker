@@ -49,6 +49,35 @@ class ApiClient {
     return this.#send("POST", "/places/search", { text });
   }
 
+  getRoutes() {
+    return this.#request("/routes");
+  }
+
+  getRoute(id) {
+    return this.#request(`/routes/${id}`);
+  }
+
+  // Finds the way between waypoints, without saving it.
+  planRoute(sport, waypoints) {
+    return this.#send("POST", "/routes/plan", { sport, waypoints });
+  }
+
+  addRoute(route) {
+    return this.#send("POST", "/routes", route);
+  }
+
+  changeRoute(id, route) {
+    return this.#send("PUT", `/routes/${id}`, route);
+  }
+
+  deleteRoute(id) {
+    return this.#request(`/routes/${id}`, { method: "DELETE" });
+  }
+
+  getGpxUrl(id) {
+    return `${this.baseUrl}${this.prefix}/routes/${id}/gpx`;
+  }
+
   getConfig() {
     return this.#request("/config");
   }

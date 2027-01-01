@@ -8,18 +8,15 @@ from itertools import pairwise
 from xml.etree.ElementTree import Element, ParseError, fromstring
 
 from app.imports.parsed import MAX_RECORDS, OTHER_SPORT, UNREADABLE, ImportFailed, ParsedActivity, Streams
-from app.imports.path import build_thumbnail, encode, simplify
+from app.path import build_thumbnail, encode, find_ascent, metres_between, simplify
 from app.sports import SPORTS
 
-EARTH_RADIUS = 6_371_000
 # Slower than walking, so it's standing still and the position is only wandering.
 STILL = 0.5
 # A longer gap between two points is a pause.
 LONGEST_GAP = 60
 # Seconds either side of a point to work its speed out from, because positions are only good to a few metres.
 SPEED_WINDOW = 3
-# Smaller climbs than this are mostly noise.
-CLIMB_STEP = 3
 
 
 @dataclass
@@ -234,18 +231,10 @@ def find_distances(points: list[Point]) -> list[float | None] | None:
     for point in points:
         if point.latitude is not None:
             if last:
-                total += metres_between(last, point)
+                total += metres_between(last.latitude, last.longitude, point.latitude, point.longitude)
             last = point
         result.append(total)
     return result
-
-
-def metres_between(start: Point, end: Point) -> float:
-    """The haversine formula."""
-    first, second = math.radians(start.latitude), math.radians(end.latitude)
-    across = math.radians(end.longitude - start.longitude)
-    part = math.sin((second - first) / 2) ** 2 + math.cos(first) * math.cos(second) * math.sin(across / 2) ** 2
-    return 2 * EARTH_RADIUS * math.asin(min(1, math.sqrt(part)))
 
 
 def find_speeds(
@@ -275,18 +264,3 @@ def find_moving_time(seconds: list[int], speeds: list[float | None] | None) -> i
         for (start, end), speed in zip(pairwise(seconds), speeds[1:], strict=True)
         if end - start <= LONGEST_GAP and speed is not None and speed > STILL
     )
-
-
-def find_ascent(elevation: list[float | None] | None) -> float | None:
-    """Only counts a climb once it's high enough to be real."""
-    heights = [height for height in elevation or [] if height is not None]
-    if not heights:
-        return None
-    total, low = 0.0, heights[0]
-    for height in heights:
-        if height >= low + CLIMB_STEP:
-            total += height - low
-            low = height
-        elif height < low:
-            low = height
-    return round(total, 1)

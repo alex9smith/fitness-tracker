@@ -23,6 +23,10 @@ import Activity from "./components/Activity/Activity";
 import activityLoader from "./components/Activity/loader";
 import Activities from "./components/Activities/Activities";
 import activitiesLoader from "./components/Activities/loader";
+import RoutePlanner from "./components/RoutePlanner/RoutePlanner";
+import routePlannerLoader from "./components/RoutePlanner/loader";
+import Routes from "./components/Routes/Routes";
+import routesLoader from "./components/Routes/loader";
 import Settings from "./components/Settings/Settings";
 import settingsLoader from "./components/Settings/loader";
 import Stats from "./components/Stats/Stats";
@@ -44,6 +48,9 @@ const router = createBrowserRouter([
           { path: "activities/:activityId", element: <Activity />, loader: activityLoader },
           { path: "bikes", element: <Bikes />, loader: bikesLoader },
           { path: "heatmap", element: <Heatmap />, loader: heatmapLoader },
+          { path: "routes", element: <Routes />, loader: routesLoader },
+          { path: "routes/new", element: <RoutePlanner />, loader: routePlannerLoader },
+          { path: "routes/:routeId", element: <RoutePlanner />, loader: routePlannerLoader },
           { path: "goals", element: <Goals />, loader: goalsLoader },
           { path: "stats", element: <Stats />, loader: statsLoader },
           { path: "add", element: <AddActivity />, loader: addActivityLoader },

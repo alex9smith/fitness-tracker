@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Marker } from "maplibre-gl";
-import { createMap } from "../../services/map";
+import { createMap, onPlaceClick } from "../../services/map";
 
 import "./HomeMap.css";
 
@@ -25,7 +25,7 @@ function HomeMap({ home, styleUrl, onMove }) {
       setHasFailed(true);
       return;
     }
-    newMap.on("click", ({ lngLat }) => move.current(lngLat.wrap()));
+    onPlaceClick(newMap, ({ lngLat }) => move.current(lngLat.wrap()));
     setMap(newMap);
     return () => {
       marker.current = null;

@@ -2,7 +2,7 @@ import time
 
 import pytest
 
-from app.imports.path import encode, simplify
+from app.path import decode, encode, simplify
 from tests.fit_files import make_fit
 from tests.test_activities import URL, add, upload
 
@@ -10,6 +10,7 @@ from tests.test_activities import URL, add, upload
 def test_encode():
     # The example in Google's description of the format.
     assert encode([[38.5, -120.2], [40.7, -120.95], [43.252, -126.453]]) == "_p~iF~ps|U_ulLnnqC_mqNvxq`@"
+    assert decode("_p~iF~ps|U_ulLnnqC_mqNvxq`@") == [[38.5, -120.2], [40.7, -120.95], [43.252, -126.453]]
 
 
 @pytest.mark.parametrize(

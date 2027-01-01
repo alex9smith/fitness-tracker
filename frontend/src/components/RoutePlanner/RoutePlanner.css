@@ -1,0 +1,77 @@
+.planner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  align-items: start;
+  gap: 16px;
+}
+.planner-map {
+  height: min(560px, 65vh);
+  border-radius: 12px;
+  background: var(--inset);
+}
+.planner-numbers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+}
+.planner-numbers dt {
+  font-size: 14px;
+}
+.planner-numbers dd {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+.planner-numbers[data-old="true"] dd {
+  color: var(--muted);
+}
+.waypoints {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 280px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.waypoint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.waypoint-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+.waypoint-number,
+.waypoint-marker {
+  box-sizing: border-box;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.waypoint-marker {
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgb(27 34 51 / 50%);
+  cursor: grab;
+}
+
+@media (max-width: 899px) {
+  .planner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .planner-map {
+    height: 48vh;
+  }
+}

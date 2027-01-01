@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Marker } from "maplibre-gl";
-import { createMap } from "../../services/map";
+import { addRoute, createMap, movePoint } from "../../services/map";
 import { formatMeasure } from "../../services/measures";
 
 import "./ActivityMap.css";
@@ -85,30 +84,15 @@ function ActivityMap({ recording, measures, styleUrl, units, point }) {
       return;
     }
     newMap.once("load", () => {
-      newMap.addSource("route", {
-        type: "geojson",
-        lineMetrics: true,
-        data: {
+      addRoute(
+        newMap,
+        {
           type: "Feature",
           properties: {},
           geometry: { type: "LineString", coordinates },
         },
-      });
-      const layout = { "line-cap": "round", "line-join": "round" };
-      newMap.addLayer({
-        id: "route-edge",
-        type: "line",
-        source: "route",
-        layout,
-        paint: { "line-color": "#ffffff", "line-width": 8 },
-      });
-      newMap.addLayer({
-        id: "route",
-        type: "line",
-        source: "route",
-        layout,
-        paint: { "line-color": plain, "line-width": 4 },
-      });
+        plain
+      );
       setMap(newMap);
       // Idle means that the worker has prepared the route and it has been drawn.
       newMap.once("idle", () => setIsDrawn(true));
@@ -134,17 +118,7 @@ function ActivityMap({ recording, measures, styleUrl, units, point }) {
     // The position may be missing for this moment, so this uses the last one before it.
     const found =
       point !== null && points.findLast(({ index }) => index <= point);
-    if (!map || !found) {
-      marker.current?.remove();
-      marker.current = null;
-      return;
-    }
-    if (!marker.current) {
-      const element = document.createElement("div");
-      element.className = "activity-map-marker";
-      marker.current = new Marker({ element }).setLngLat(found.at).addTo(map);
-    }
-    marker.current.setLngLat(found.at);
+    marker.current = map && movePoint(map, marker.current, found && found.at);
   }, [map, point]);
 
   if (!hasRoute) {

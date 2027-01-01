@@ -18,9 +18,9 @@ test("upload an activity and see its map and charts", async ({ page }) => {
   const charts = page.getByRole("region", { name: "Charts" });
   await expect(charts.locator("canvas")).toHaveCount(3);
 
-  await expect(page.locator(".activity-map-marker")).toHaveCount(0);
+  await expect(page.locator(".map-point")).toHaveCount(0);
   await charts.locator(".u-over").first().hover();
-  await expect(page.locator(".activity-map-marker")).toBeVisible();
+  await expect(page.locator(".map-point")).toBeVisible();
   await expect(charts.getByText(/\d+ bpm/)).toBeVisible();
   await expect(charts.getByText(/2\.\d km · 0:0\d:\d\d/)).toBeVisible();
 

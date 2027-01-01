@@ -7,7 +7,9 @@ import "./TopNav.css";
 const pages = [
   { to: "/", label: "Home", icon: "home" },
   { to: "/activities", label: "Activities", icon: "list" },
-  { to: "/goals", label: "Goals", icon: "target" },
+  { to: "/routes", label: "Routes", icon: "route" },
+  // A phone only has space for six. Home links to the goals too.
+  { to: "/goals", label: "Goals", isOnPhone: false },
   { to: "/stats", label: "Stats", icon: "chart" },
   { to: "/add", label: "Add", icon: "add" },
   { to: "/settings", label: "Settings", icon: "settings" },
@@ -34,12 +36,14 @@ function TopNav() {
       </header>
       <LoginNotice />
       <nav aria-label="Main" className="tabbar">
-        {pages.map(({ to, label, icon }) => (
-          <NavLink key={to} to={to} end={to === "/"}>
-            <Icon name={icon} size={22} />
-            {label}
-          </NavLink>
-        ))}
+        {pages
+          .filter(({ isOnPhone = true }) => isOnPhone)
+          .map(({ to, label, icon }) => (
+            <NavLink key={to} to={to} end={to === "/"}>
+              <Icon name={icon} size={22} />
+              {label}
+            </NavLink>
+          ))}
       </nav>
     </>
   );

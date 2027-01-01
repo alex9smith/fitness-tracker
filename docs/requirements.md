@@ -10,9 +10,10 @@
 8. Can see everywhere they've been on one map
 9. Can see how far each bike and its parts have gone, and what needs maintenance
 10. Can save a home address, by searching for it or choosing it on a map
-11. Can download all their data
-12. Can go on a phone's home screen and open like an app
-13. Several people can use one installation, and each only sees their own activities and goals
+11. Can plan a route by choosing points on a map, see its distance and elevation, save it, and download it as GPX
+12. Can download all their data
+13. Can go on a phone's home screen and open like an app
+14. Several people can use one installation, and each only sees their own activities and goals
 
 ### Future features
 
@@ -22,11 +23,10 @@
 - Opt-in sharing, hiding the start and end of routes
 - Push notifications for a met goal, maintenance, or an expiring Garmin key
 - Weather
-- Planned routes
 
 ## NFRs
 
 1. Anyone can host it, with Docker and Cloudflare Access
-2. No paid services
+2. No paid services. Anything from another service can be replaced by a self-hosted one, or is optional
 3. Works on a phone
 4. Another sport can be added without changing the database

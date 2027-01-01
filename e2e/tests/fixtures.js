@@ -32,7 +32,7 @@ export function makeFit(daysAgo = 0, serial = 1, sport = "cycling") {
 export const test = base.extend({
   baseURL: async ({}, use, { parallelIndex }) => use(urls[parallelIndex]),
 
-  // Starts each test with no activities, goals or bikes.
+  // Starts each test with no activities, goals, bikes, routes or home.
   api: [
     async ({ request }, use) => {
       const json = async (response) => {
@@ -49,6 +49,9 @@ export const test = base.extend({
           ),
         setGoal: async (period, metric, target, sport = "cycling") =>
           json(await request.put(`${url}/goals/${sport}/${period}/${metric}`, { data: { target } })),
+        addRoute: async (data) =>
+          json(await request.post(`${url}/routes`, { data: { sport: "cycling", ...data } })),
+        setHome: async (home) => json(await request.patch(`${url}/me`, { data: { home } })),
         upload: async (file) =>
           json(await request.post(`${url}/activities/upload`, { multipart: { file } })),
       };
@@ -70,6 +73,9 @@ export const test = base.extend({
       }
       for (const { id } of (await json(await request.get(`${url}/bikes`))).bikes) {
         await json(await request.delete(`${url}/bikes/${id}`));
+      }
+      for (const { id } of await json(await request.get(`${url}/routes`))) {
+        await json(await request.delete(`${url}/routes/${id}`));
       }
       await use(api);
     },

@@ -46,6 +46,7 @@ jobs:
       DATA_DIR: /unused
       # e2e/fake-services.js
       PLACES_URL: http://host.docker.internal:8099
+      ROUTING_URL: http://host.docker.internal:8099
       COMPOSE_FILE: compose.yml:compose.dev.yml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

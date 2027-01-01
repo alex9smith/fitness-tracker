@@ -6,7 +6,7 @@
   font-weight: 600;
 }
 
-@media (max-width: 799px) {
+@media (max-width: 899px) {
   .login-notice {
     margin: 14px 16px 0;
   }

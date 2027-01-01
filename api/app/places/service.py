@@ -14,7 +14,7 @@ MOST = 5
 
 
 async def find_places(photon: Service, text: str) -> list[Place]:
-    response = await photon.get("/api/", {"q": text, "limit": MOST})
+    response = await photon.send("GET", "/api/", params={"q": text, "limit": MOST})
     try:
         features = response.raise_for_status().json()["features"]
         places = [

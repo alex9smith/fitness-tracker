@@ -9,7 +9,7 @@ import fitdecode
 from fitdecode import FitDataMessage
 
 from app.imports.parsed import MAX_RECORDS, OTHER_SPORT, UNREADABLE, ImportFailed, ParsedActivity, Streams
-from app.imports.path import build_thumbnail, encode, simplify
+from app.path import build_thumbnail, encode, simplify
 from app.sports import SPORTS
 
 DEGREES = 180 / 2**31

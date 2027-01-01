@@ -18,6 +18,8 @@ class Sport:
     words: tuple[str, ...]
     # Metres. Otherwise a sprint to the shops would have the fastest average.
     speed_record_distance: int
+    # What kind of traveller Valhalla plans routes for.
+    routing: str
     uses_bike: bool = False
 
 
@@ -29,6 +31,7 @@ SPORTS = {
         indoor=frozenset({"indoor_cycling", "spin", "virtual_activity", "virtual_ride"}),
         words=("cycl", "bik", "ride", "riding"),
         speed_record_distance=10_000,
+        routing="bicycle",
         uses_bike=True,
     ),
     "running": Sport(
@@ -40,6 +43,7 @@ SPORTS = {
         ),
         words=("run", "jog"),
         speed_record_distance=3_000,
+        routing="pedestrian",
     ),
 }
 # The database doesn't check this, so that adding a sport needs no migration.

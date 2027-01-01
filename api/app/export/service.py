@@ -16,6 +16,8 @@ from app.bikes.service import get_bikes
 from app.goals.service import get_all_goals
 from app.imports.file import find_kind
 from app.places.schemas import Place
+from app.routes.gpx import build_gpx
+from app.routes.service import get_all_routes
 from app.users.models import User
 from app.users.schemas import UserResponse
 
@@ -42,7 +44,8 @@ ACTIVITY_COLUMNS = [
 ]
 README = """Your data from Fitness tracker.
 
-- activities.csv, goals.csv, bikes.csv, parts.csv and settings.csv open in any spreadsheet.
+- activities.csv, goals.csv, bikes.csv, parts.csv, routes.csv and settings.csv open in any spreadsheet.
+- routes has each planned route as a GPX file. Their names are the IDs in routes.csv.
 - activities has the original file of each activity that had one. Their names start with its date and end with its ID.
 
 Distances and climbing are in metres, times in seconds and speeds in metres per second.
@@ -86,6 +89,7 @@ async def write_export(session: AsyncSession, user: User, output: IO[bytes]) -> 
     settings = UserResponse.model_validate(user).model_dump()
     home = settings.pop("home") or {}
     settings |= {f"home_{name}": home.get(name) for name in Place.model_fields}
+    routes = await get_all_routes(session, user)
     with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("README.txt", README)
         rows = (
@@ -101,6 +105,13 @@ async def write_export(session: AsyncSession, user: User, output: IO[bytes]) -> 
         columns = ["name", "since", "every", "distance"]
         parts = ([bike.name, *(getattr(part, name) for name in columns)] for bike in bikes for part in bike.parts)
         archive.writestr("parts.csv", make_csv(["bike", *columns], parts))
+
+        columns = ["id", "name", "sport", "distance", "ascent", "descent"]
+        archive.writestr(
+            "routes.csv", make_csv(columns, ([getattr(route, name) for name in columns] for route in routes))
+        )
+        for route in routes:
+            await run_in_threadpool(archive.writestr, f"routes/{route.id}.gpx", build_gpx(route.name, route.legs))
 
         # One at a time, because together they can be very large.
         for activity in activities:

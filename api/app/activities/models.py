@@ -69,7 +69,7 @@ class Activity(Timestamped, Base):
     calories: Mapped[int | None] = mapped_column(Integer)
     # A few [latitude, longitude] points, for the small picture in the timeline.
     thumbnail: Mapped[list[list[float]] | None] = mapped_column(JSONB(none_as_null=True))
-    # The whole route, for the heatmap. See imports/path.py. Only loaded when it's asked for.
+    # The whole route, for the heatmap. See path.py. Only loaded when it's asked for.
     path: Mapped[str | None] = mapped_column(Text, deferred=True)
 
 

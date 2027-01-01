@@ -1,11 +1,15 @@
-"""Makes an activity's path small enough to draw every activity on one map."""
+"""Measures paths, and makes them small enough to draw every activity on one map."""
 
 import math
+from itertools import accumulate
 
+EARTH_RADIUS = 6_371_000
 METRES_PER_DEGREE = 111_320
 # Narrower than most roads look, at the zooms where a whole activity fits on the screen.
 TOLERANCE = 10
 THUMBNAIL_POINTS = 80
+# Smaller climbs than this are mostly noise.
+CLIMB_STEP = 3
 
 
 def build_thumbnail(points: list[list[float]]) -> list[list[float]] | None:
@@ -62,3 +66,43 @@ def encode(points: list[list[float]]) -> str:
             result.append(chr(bits + 63))
         previous = current
     return "".join(result)
+
+
+def decode(text: str, places: int = 5) -> list[list[float]]:
+    """The opposite of encode."""
+    values, bits, shift = [], 0, 0
+    for character in text:
+        part = ord(character) - 63
+        bits |= (part & 0x1F) << shift
+        shift += 5
+        if part < 0x20:
+            values.append(~(bits >> 1) if bits & 1 else bits >> 1)
+            bits = shift = 0
+    size = 10**places
+    return [
+        [latitude / size, longitude / size]
+        for latitude, longitude in zip(accumulate(values[::2]), accumulate(values[1::2]), strict=True)
+    ]
+
+
+def metres_between(latitude: float, longitude: float, other_latitude: float, other_longitude: float) -> float:
+    """The haversine formula."""
+    first, second = math.radians(latitude), math.radians(other_latitude)
+    across = math.radians(other_longitude - longitude)
+    part = math.sin((second - first) / 2) ** 2 + math.cos(first) * math.cos(second) * math.sin(across / 2) ** 2
+    return 2 * EARTH_RADIUS * math.asin(min(1, math.sqrt(part)))
+
+
+def find_ascent(elevation: list[float | None] | None) -> float | None:
+    """Only counts a climb once it's high enough to be real."""
+    heights = [height for height in elevation or [] if height is not None]
+    if not heights:
+        return None
+    total, low = 0.0, heights[0]
+    for height in heights:
+        if height >= low + CLIMB_STEP:
+            total += height - low
+            low = height
+        elif height < low:
+            low = height
+    return round(total, 1)

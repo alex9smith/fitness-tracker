@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     # Finds addresses. Any Photon server.
     places_url: str = "https://photon.komoot.io"
 
+    # Plans routes. Any Valhalla server.
+    routing_url: str = "https://valhalla1.openstreetmap.de"
+
     # Any MapLibre style.
     map_style_url: str = "https://tiles.openfreemap.org/styles/liberty"
 
