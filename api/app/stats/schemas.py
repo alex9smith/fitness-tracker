@@ -42,7 +42,7 @@ class Stats(BaseModel):
     # The shortest activity that can have the fastest average.
     speed_record_distance: int
     totals: Totals
-    # Newest first, without the years that have no activities.
+    # Newest first: the years that have activities, and this year. Empty if there are no activities at all.
     years: list[YearTotals]
     records: list[Record]
     # Weeks in a row with an activity.

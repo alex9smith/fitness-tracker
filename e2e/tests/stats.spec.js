@@ -7,8 +7,13 @@ test("totals, records and streaks", async ({ page, api }) => {
   await api.add({ name: "Long one", local_start: "2024-05-05T10:00:00", distance: 80000, moving_time: 14400 });
   await api.add({ name: "Quick one", local_start: "2023-03-05T10:00:00", distance: 30000 });
   await page.reload();
+  // Starts with this year, although there is nothing in it yet.
+  const year = page.getByLabel("Year");
+  await expect(year).toHaveValue(String(new Date().getFullYear()));
+  await expect(page.getByRole("listitem", { name: "May: 0.0 km" })).toBeVisible();
+  await year.selectOption("2024");
   await expect(page.getByRole("listitem", { name: "May: 80.0 km" })).toBeVisible();
-  await page.getByLabel("Year").selectOption("2023");
+  await year.selectOption("2023");
   const march = page.getByRole("listitem", { name: "March: 30.0 km" });
   await march.hover();
   await expect(march.getByText("30.0 km")).toBeVisible();
