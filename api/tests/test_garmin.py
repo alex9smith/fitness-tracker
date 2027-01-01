@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 import httpx
 import jwt
 import pytest
-from sqlalchemy import select, update
+from sqlalchemy import select, text, update
 
 from app.garmin import client as garmin_client
 from app.garmin import sync as garmin_sync
@@ -235,6 +235,7 @@ async def test_wrong_key_isnt_saved(client, garmin):
 async def test_impossible_key(client, garmin, key):
     response = await client.put(URL, json={"key": key})
     assert response.status_code == 422
+    assert "input" not in response.text
     assert garmin.requests == []
 
 
@@ -273,15 +274,52 @@ async def test_garmin_has_problems(client, garmin, sessions, response):
     assert (status["last_error"], status["rides_added"]) == (None, 1)
 
 
-async def test_unexpected_error(client, garmin, monkeypatch):
-    async def fail(*_, **__):
-        raise RuntimeError("a bug")
+async def test_one_bad_ride_doesnt_stop_the_others(client, garmin, sessions, monkeypatch):
+    save = garmin_sync.save_ride
 
-    monkeypatch.setattr(garmin_sync, "save_ride", fail)
-    garmin.add(1)
+    async def fail_once(session, *args, **values):
+        if values["garmin_id"] == "2":
+            await session.execute(text("SELECT 1 / 0"))
+        return await save(session, *args, **values)
+
+    monkeypatch.setattr(garmin_sync, "save_ride", fail_once)
+    for id in (1, 2, 3):
+        garmin.add(id, days_ago=id)
     status = await connect(client)
-    assert "Something went wrong" in status["last_error"]
-    assert not status["syncing"]
+    assert (status["rides_added"], status["importing_history"], status["syncing"]) == (2, False, False)
+    assert "couldn't be added" in status["last_error"]
+
+    monkeypatch.setattr(garmin_sync, "save_ride", save)
+    status = await sync_again(client, sessions)
+    assert (status["rides_added"], status["last_error"]) == (1, None)
+
+
+async def test_rides_that_cant_be_added_are_downloaded_once(client, garmin, sessions):
+    garmin.add(1)
+    garmin.add(2, file=garmin.files[1])
+    garmin.add(3, file=None, startTimeGMT="2000-01-01 00:00:00")
+    garmin.activities[-1].update(startTimeGMT=None, startTimeLocal="2099-01-01 00:00:00")
+    assert (await connect(client))["rides_added"] == 1
+    assert (await sync_again(client, sessions))["rides_added"] == 0
+    assert sorted(garmin.downloads()) == [1, 2, 3]
+
+
+async def test_name_that_cant_be_saved(client, garmin):
+    garmin.add(1, activityName="Lunch\0 ride")
+    garmin.add(2, activityName=" ", days_ago=2)
+    await connect(client)
+    first, second = await get_rides(client)
+    assert first["name"] == "Lunch ride"
+    assert second["name"].endswith(" ride")
+
+
+async def test_blocked_by_a_web_page(client, garmin, sessions):
+    await connect(client)
+    page = httpx.Response(403, html="<p>Checking your browser</p>")
+    garmin.broken["/"] = page
+    assert (await sync_again(client, sessions))["needs_new_key"] is False
+    garmin.broken["/"] = httpx.Response(403, json={})
+    assert (await sync_again(client, sessions))["needs_new_key"] is True
 
 
 async def test_sync_now_during_a_sync_and_too_soon(client, garmin, sessions):

@@ -144,6 +144,25 @@ function RideForm({ ride, isManual = true }) {
   );
 }
 
+// Leaves out boxes that still say what they did, because what they show is rounded.
+export function readChanges(element, units, isManual) {
+  const changes = readForm(element, units, isManual);
+  for (const name of ["local_start", "distance", "ascent"]) {
+    const input = element.elements[name];
+    if (input && input.value === input.defaultValue) {
+      delete changes[name];
+    }
+  }
+  const { hours, minutes } = element.elements;
+  if (
+    hours?.value === hours?.defaultValue &&
+    minutes?.value === minutes?.defaultValue
+  ) {
+    delete changes.moving_time;
+  }
+  return changes;
+}
+
 export function readForm(element, units, isManual = true) {
   const form = new FormData(element);
   const ride = {

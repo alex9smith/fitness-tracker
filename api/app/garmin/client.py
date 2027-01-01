@@ -110,7 +110,7 @@ class GarminClient:
 
     async def log_in(self) -> None:
         response = await self._send("POST", TOKEN_PATH, {"Authorization": f"ApiKey {self.key}", "Accept": "*/*"})
-        if response.status_code in (400, 401, 403):
+        if response.status_code == 400:
             raise KeyRejected
         self._check(response)
         token = response.text.strip()
@@ -175,7 +175,9 @@ class GarminClient:
         raise GarminUnavailable
 
     def _check(self, response: httpx.Response) -> None:
-        if response.status_code in (401, 403):
+        # A web page is from something in front of Garmin, such as its protection from attacks, and isn't about the key.
+        is_page = "html" in response.headers.get("Content-Type", "")
+        if response.status_code == 401 or (response.status_code == 403 and not is_page):
             raise KeyRejected
         if not response.is_success:
             logger.error("Garmin answered %s with %d", response.request.url.path, response.status_code)

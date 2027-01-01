@@ -26,10 +26,10 @@ class GarminConnection(Timestamped, Base):
     history_offset: Mapped[int | None] = mapped_column(Integer, server_default="0")
 
 
-class DeletedGarminRide(Base):
-    """A ride that the user deleted here, so that the next sync doesn't bring it back."""
+class SkippedGarminRide(Base):
+    """A ride that syncs leave alone: one that the user deleted here, or that can't be added."""
 
-    __tablename__ = "deleted_garmin_rides"
+    __tablename__ = "skipped_garmin_rides"
 
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     garmin_id: Mapped[str] = mapped_column(Text, primary_key=True)

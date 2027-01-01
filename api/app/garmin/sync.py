@@ -11,14 +11,17 @@ from datetime import UTC, datetime, timedelta
 
 import httpx
 from sqlalchemy import or_, select, update
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import InterfaceError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.garmin.client import Activity, GarminClient, GarminError, KeyRejected, RateLimited
 from app.garmin.keys import KeyBox, KeyUnreadable
-from app.garmin.models import DeletedGarminRide, GarminConnection
+from app.garmin.models import GarminConnection, SkippedGarminRide
 from app.imports.parsed import ImportFailed
 from app.imports.service import read_file, save_ride
 from app.rides.models import Ride
+from app.text import clean
 from app.users.models import User
 
 logger = logging.getLogger(__name__)
@@ -48,6 +51,7 @@ class Synchroniser:
         self.tasks: dict[uuid.UUID, asyncio.Task] = {}
         # Rides added by each user's current sync, or their last one since the server started.
         self.added: dict[uuid.UUID, int] = {}
+        self.failed: dict[uuid.UUID, int] = {}
 
     def open_http(self) -> httpx.AsyncClient:
         return httpx.AsyncClient(base_url=self.url, timeout=60, transport=self.transport)
@@ -64,7 +68,7 @@ class Synchroniser:
         """Does nothing if this user's sync is already running."""
         if user_id in self.tasks:
             return
-        self.added[user_id] = 0
+        self.added[user_id] = self.failed[user_id] = 0
         task = asyncio.create_task(self._run(user_id))
         self.tasks[user_id] = task
         task.add_done_callback(lambda _: self.tasks.pop(user_id, None))
@@ -107,7 +111,9 @@ class Synchroniser:
         result = {}
         try:
             await self._sync(user_id)
-            result = {"last_worked_at": datetime.now(UTC), "last_error": None}
+            failed = self.failed[user_id]
+            message = f"{failed} of your rides couldn't be added. The server's log says why." if failed else None
+            result = {"last_worked_at": datetime.now(UTC), "last_error": message}
         except (KeyRejected, KeyUnreadable) as error:
             result = {"key_rejected": True, "last_error": str(error)}
         except RateLimited as error:
@@ -158,16 +164,27 @@ class Synchroniser:
         )
         known |= set(
             await session.scalars(
-                select(DeletedGarminRide.garmin_id).where(
-                    DeletedGarminRide.user_id == user.id, DeletedGarminRide.garmin_id.in_(ids)
+                select(SkippedGarminRide.garmin_id).where(
+                    SkippedGarminRide.user_id == user.id, SkippedGarminRide.garmin_id.in_(ids)
                 )
             )
         )
         # Ends the transaction, so that none is open during the downloads.
         await session.commit()
         for activity in page:
-            if str(activity.id) not in known:
-                await self._import_one(session, client, user, activity)
+            if str(activity.id) in known:
+                continue
+            try:
+                # Undoes only this ride if it fails.
+                async with session.begin_nested():
+                    await self._import_one(session, client, user, activity)
+            except GarminError, OperationalError, InterfaceError:
+                # These would stop the other rides too.
+                raise
+            except Exception:
+                logger.exception("Couldn't add Garmin ride %s", activity.id)
+                self.failed[user.id] += 1
+            await session.commit()
 
     async def _import_one(self, session: AsyncSession, client: GarminClient, user: User, activity: Activity) -> None:
         garmin_id = str(activity.id)
@@ -182,18 +199,23 @@ class Synchroniser:
         parsed = parsed or activity.to_ride()
         if parsed is None:
             logger.warning("Left out ride %s, because Garmin gives no time for it", garmin_id)
+            await self._skip(session, user, garmin_id)
             return
 
-        ride = await save_ride(
-            session, user, parsed, "garmin", content=content, name=activity.name, garmin_id=garmin_id
-        )
+        name = clean(activity.name or "").strip() or None
+        ride = await save_ride(session, user, parsed, "garmin", content=content, name=name, garmin_id=garmin_id)
         if ride:
             self.added[user.id] += 1
-        elif parsed.file_id:
-            # The user uploaded this ride themselves. Remembering its ID means it isn't downloaded each time.
-            await session.execute(
-                update(Ride)
-                .where(Ride.user_id == user.id, Ride.file_id == parsed.file_id, Ride.garmin_id.is_(None))
-                .values(garmin_id=garmin_id)
-            )
-        await session.commit()
+            return
+        # The user uploaded this ride themselves, or Garmin has it twice. Either way, it isn't downloaded again.
+        linked = await session.execute(
+            update(Ride)
+            .where(Ride.user_id == user.id, Ride.file_id == parsed.file_id, Ride.garmin_id.is_(None))
+            .values(garmin_id=garmin_id)
+        )
+        if not linked.rowcount:
+            await self._skip(session, user, garmin_id)
+
+    async def _skip(self, session: AsyncSession, user: User, garmin_id: str) -> None:
+        skipped = insert(SkippedGarminRide).values(user_id=user.id, garmin_id=garmin_id)
+        await session.execute(skipped.on_conflict_do_nothing())

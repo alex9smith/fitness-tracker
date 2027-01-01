@@ -53,6 +53,16 @@ test("goals in miles can be met exactly", async ({ page, api }) => {
   await api.add({ local_start: londonTime(), distance: 1234.5 * 1609.344 });
   await page.goto("/");
   await expect(page.getByText("✓ Goal met")).toBeVisible();
+
+  // Editing something else doesn't round the distance.
+  const before = (await api.add({ local_start: londonTime(1), distance: 20000 })).id;
+  await page.goto(`/rides/${before}`);
+  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByLabel("Name").fill("Renamed");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("heading", { name: "Renamed" })).toBeVisible();
+  const ride = (await api.rides()).find(({ id }) => id === before);
+  expect([ride.name, ride.distance, ride.moving_time]).toEqual(["Renamed", 20000, 3600]);
 });
 
 test("past periods are listed", async ({ page, api }) => {

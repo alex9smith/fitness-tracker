@@ -82,7 +82,12 @@ function RideMap({ recording, measures, styleUrl, units, point }) {
   const measure = measures.find((item) => item.key === key);
   const range = measure && findRange(recording[key]);
 
+  const hasRoute = points.length > 1;
+
   useEffect(() => {
+    if (!hasRoute) {
+      return;
+    }
     const coordinates = points.map(({ at }) => at);
     const bounds = coordinates.reduce(
       (box, at) => box.extend(at),
@@ -166,6 +171,9 @@ function RideMap({ recording, measures, styleUrl, units, point }) {
     marker.current.setLngLat(found.at);
   }, [map, point]);
 
+  if (!hasRoute) {
+    return null;
+  }
   return (
     <section className="panel stack" aria-label="Map">
       {measure && (

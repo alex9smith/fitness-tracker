@@ -4,8 +4,10 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field, NaiveDatetime, StringConstraints
 
-Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
-Notes = Annotated[str, StringConstraints(strip_whitespace=True, max_length=10_000)]
+from app.text import storable
+
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200), AfterValidator(storable)]
+Notes = Annotated[str, StringConstraints(strip_whitespace=True, max_length=10_000), AfterValidator(storable)]
 Seconds = Annotated[int, Field(gt=0, le=7 * 24 * 3600)]
 Metres = Annotated[float, Field(gt=0, le=5_000_000, allow_inf_nan=False)]
 Ascent = Annotated[float, Field(ge=0, le=100_000, allow_inf_nan=False)]

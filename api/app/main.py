@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
@@ -38,6 +39,12 @@ async def health(session: SessionDep) -> dict[str, str]:
 
 async def ride_not_found(request: Request, error: RideNotFound) -> JSONResponse:
     return JSONResponse({"detail": "Not Found"}, status.HTTP_404_NOT_FOUND)
+
+
+async def invalid_request(request: Request, error: RequestValidationError) -> JSONResponse:
+    """FastAPI's own answer repeats what was sent, which can be a Garmin key."""
+    problems = [{name: problem[name] for name in ("type", "loc", "msg")} for problem in error.errors()]
+    return JSONResponse({"detail": problems}, status.HTTP_422_UNPROCESSABLE_CONTENT)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -82,6 +89,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             allow_headers=["Accept", "Content-Type", "X-Requested-With"],
         )
 
+    app.add_exception_handler(RequestValidationError, invalid_request)
     app.add_exception_handler(RideNotFound, ride_not_found)
     app.add_api_route("/health", health, methods=["GET"], include_in_schema=False)
 

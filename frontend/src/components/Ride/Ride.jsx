@@ -12,7 +12,7 @@ import {
 import { measures } from "../../services/measures";
 import Dialog from "../Dialog/Dialog";
 import { useUser } from "../Layout/Layout";
-import RideForm, { readForm } from "../RideForm/RideForm";
+import RideForm, { readChanges } from "../RideForm/RideForm";
 
 import "./Ride.css";
 
@@ -101,6 +101,7 @@ function Ride() {
       <Suspense fallback={<div className="panel">Loading…</div>}>
         {recording.latitude && (
           <RideMap
+            key={ride.id}
             recording={recording}
             measures={recorded}
             styleUrl={config.map_style_url}
@@ -143,7 +144,7 @@ function EditDialog({ ride, units, onClose }) {
   async function onSubmit(e) {
     e.preventDefault();
     try {
-      const changes = readForm(e.currentTarget, units, isManual);
+      const changes = readChanges(e.currentTarget, units, isManual);
       await apiClient.changeRide(ride.id, changes);
       await revalidate();
       onClose();

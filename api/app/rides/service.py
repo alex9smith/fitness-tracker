@@ -8,7 +8,7 @@ from sqlalchemy import func, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.garmin.models import DeletedGarminRide
+from app.garmin.models import SkippedGarminRide
 from app.rides.models import Ride, RideFile, RideStreams
 from app.rides.schemas import ManualRideChanges, MonthTotal, NewRide, RideChanges, RidePage, RideRecording, RideSummary
 from app.users.models import User
@@ -117,10 +117,12 @@ async def add_manual_ride(session: AsyncSession, user: User, new: NewRide) -> Ri
 
 
 async def change_ride(session: AsyncSession, user: User, ride: Ride, changes: RideChanges) -> Ride:
+    old_start = ride.local_start
     for name, value in changes.model_dump(exclude_unset=True).items():
         setattr(ride, name, value)
     if isinstance(changes, ManualRideChanges):
-        if "local_start" in changes.model_fields_set:
+        # Only when it's different, because the user may have changed timezone since they added the ride.
+        if ride.local_start != old_start:
             ride.started_at = ride.local_start.replace(tzinfo=timezone_of(user)).astimezone(UTC)
         ride.duration = ride.moving_time
         ride.average_speed = average_speed(ride.distance, ride.moving_time)
@@ -132,8 +134,8 @@ async def delete_ride(session: AsyncSession, user: User, ride_id: uuid.UUID) -> 
     ride = await get_ride(session, user, ride_id)
     if ride.garmin_id:
         # Otherwise the next sync would bring it back.
-        deleted = insert(DeletedGarminRide).values(user_id=user.id, garmin_id=ride.garmin_id)
-        await session.execute(deleted.on_conflict_do_nothing())
+        skipped = insert(SkippedGarminRide).values(user_id=user.id, garmin_id=ride.garmin_id)
+        await session.execute(skipped.on_conflict_do_nothing())
     await session.delete(ride)
     await session.commit()
 
@@ -144,8 +146,10 @@ async def get_recording(session: AsyncSession, user: User, ride_id: uuid.UUID) -
     if streams is None:
         return RideRecording(time=[])
     step = math.ceil(len(streams.time) / RECORDING_POINTS)
-    values = {name: getattr(streams, name) for name in RideRecording.model_fields}
-    return RideRecording(**{name: items and items[::step] for name, items in values.items()})
+    values = {name: (getattr(streams, name) or [])[::step] for name in RideRecording.model_fields}
+    # A sensor that only worked for a moment can be left with nothing.
+    kept = {name: items for name, items in values.items() if any(item is not None for item in items)}
+    return RideRecording(**{"time": [], **kept})
 
 
 async def get_file(session: AsyncSession, user: User, ride_id: uuid.UUID) -> bytes:

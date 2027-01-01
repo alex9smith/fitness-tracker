@@ -4,6 +4,7 @@ import io
 import zipfile
 from datetime import datetime, timedelta
 from hashlib import sha256
+from typing import Any
 
 import fitdecode
 from fitdecode import FitDataMessage
@@ -25,6 +26,10 @@ STREAM_FIELDS = {
     "cadence": ("cadence",),
     "power": ("power",),
 }
+RECORD_FIELDS = {"timestamp", "position_lat", "position_long"}.union(*STREAM_FIELDS.values())
+
+# The fields of a message that have a value, by name.
+type Message = dict[str, Any]
 
 UNREADABLE = "That file couldn't be read. It may be damaged, or not a FIT file."
 
@@ -50,12 +55,12 @@ def unzip(data: bytes) -> bytes:
 
 def parse_fit(data: bytes) -> ParsedRide:
     """Takes a few seconds for a long ride, so the server runs it in another process."""
-    messages: dict[str, list[FitDataMessage]] = {"file_id": [], "activity": [], "session": [], "record": []}
+    messages: dict[str, list[Message]] = {"file_id": [], "activity": [], "session": [], "record": []}
     try:
         with fitdecode.FitReader(io.BytesIO(data), check_crc=fitdecode.CrcCheck.RAISE) as reader:
             for frame in reader:
                 if isinstance(frame, FitDataMessage) and frame.name in messages:
-                    messages[frame.name].append(frame)
+                    messages[frame.name].append(read_message(frame))
                     if len(messages["record"]) > MAX_RECORDS:
                         raise ImportFailed("That ride is too long.")
         return build_ride(data, messages)
@@ -66,16 +71,24 @@ def parse_fit(data: bytes) -> ParsedRide:
         raise ImportFailed(UNREADABLE) from error
 
 
-def value(message: FitDataMessage | None, *names: str):
+def read_message(frame: FitDataMessage) -> Message:
+    """Only the values that are needed, because a long ride has a great many messages."""
+    values = {}
+    for field in frame.fields:
+        if field.value is not None and (frame.name != "record" or field.name in RECORD_FIELDS):
+            values.setdefault(field.name, field.value)
+    return values
+
+
+def value(message: Message | None, *names: str):
     """The first of these fields that has a value."""
     for name in names:
-        found = message.get_value(name, fallback=None) if message else None
-        if found is not None:
-            return found
+        if message and name in message:
+            return message[name]
     return None
 
 
-def build_ride(data: bytes, messages: dict[str, list[FitDataMessage]]) -> ParsedRide:
+def build_ride(data: bytes, messages: dict[str, list[Message]]) -> ParsedRide:
     session = find_session(messages["session"])
     records = find_records(messages["record"], session)
     started_at = value(session, "start_time") or (value(records[0], "timestamp") if records else None)
@@ -92,7 +105,8 @@ def build_ride(data: bytes, messages: dict[str, list[FitDataMessage]]) -> Parsed
         [item for item in stream or [] if item is not None]
         for stream in (streams.distance, streams.speed, streams.heart_rate)
     )
-    distance = value(session, "total_distance") or (distances[-1] if distances else None)
+    # A device that can't measure the distance, such as for an indoor ride, can say that it's 0.
+    distance = value(session, "total_distance") or (distances[-1] if distances else None) or None
     average_heart_rate = value(session, "avg_heart_rate")
     if average_heart_rate is None and heart_rates:
         average_heart_rate = round(sum(heart_rates) / len(heart_rates))
@@ -118,7 +132,7 @@ def build_ride(data: bytes, messages: dict[str, list[FitDataMessage]]) -> Parsed
     )
 
 
-def find_session(sessions: list[FitDataMessage]) -> FitDataMessage | None:
+def find_session(sessions: list[Message]) -> Message | None:
     """The longest cycling part. Almost every file has just one part, but a triathlon has several."""
     if not sessions:
         return None
@@ -128,7 +142,7 @@ def find_session(sessions: list[FitDataMessage]) -> FitDataMessage | None:
     return max(rides, key=lambda session: value(session, "total_elapsed_time") or 0)
 
 
-def find_records(records: list[FitDataMessage], session: FitDataMessage | None) -> list[FitDataMessage]:
+def find_records(records: list[Message], session: Message | None) -> list[Message]:
     """One for each second, in order, from this part of the file."""
     start, elapsed = value(session, "start_time"), value(session, "total_elapsed_time")
     end = start + timedelta(seconds=elapsed + 1) if start and elapsed else None
@@ -140,7 +154,7 @@ def find_records(records: list[FitDataMessage], session: FitDataMessage | None) 
     return [by_time[time] for time in sorted(by_time)]
 
 
-def build_streams(records: list[FitDataMessage], started_at: datetime) -> Streams:
+def build_streams(records: list[Message], started_at: datetime) -> Streams:
     streams = Streams(time=[int((value(record, "timestamp") - started_at).total_seconds()) for record in records])
     for name, fields in STREAM_FIELDS.items():
         values = [value(record, *fields) for record in records]
@@ -174,7 +188,7 @@ def build_route(streams: Streams) -> list[list[float]] | None:
     return [points[round(index * step)] for index in range(ROUTE_POINTS)]
 
 
-def find_local_start(activities: list[FitDataMessage], started_at: datetime) -> datetime | None:
+def find_local_start(activities: list[Message], started_at: datetime) -> datetime | None:
     """The file says what the clock showed at the end of the ride, as well as the real time."""
     activity = activities[0] if activities else None
     local, real = value(activity, "local_timestamp"), value(activity, "timestamp")
@@ -189,7 +203,7 @@ def find_local_start(activities: list[FitDataMessage], started_at: datetime) -> 
     return (started_at + offset).replace(tzinfo=None)
 
 
-def find_file_id(data: bytes, file_ids: list[FitDataMessage]) -> str:
+def find_file_id(data: bytes, file_ids: list[Message]) -> str:
     """The same for every copy of a recording, even if Garmin Connect has changed something else in the file."""
     file_id = file_ids[0] if file_ids else None
     serial, created = value(file_id, "serial_number"), value(file_id, "time_created")

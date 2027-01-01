@@ -1,8 +1,11 @@
 from uuid import uuid4
 
 import pytest
+from anyio import BrokenWorkerProcess, to_process
+from sqlalchemy import update
 
 from app.rides import service
+from app.rides.models import RideStreams
 from tests.fit_files import INDOOR_CYCLING, RUNNING, make_fit
 from tests.test_fit import zipped
 
@@ -88,6 +91,8 @@ async def test_add_at_the_same_time(client):
         {"local_start": "0001-01-01T00:00:00"},
         {"average_heart_rate": 900},
         {"name": " "},
+        {"name": "a\0b"},
+        {"notes": "a\0b"},
         {"source": "garmin"},
     ],
 )
@@ -102,6 +107,43 @@ async def test_change_a_ride_added_by_hand(client):
     ride = (await client.patch(url, json={"moving_time": 1800, "distance": 9000})).json()
     assert (ride["duration"], ride["average_speed"], ride["name"]) == (1800, 5, "Evening ride")
     assert (await client.patch(url, json={"moving_time": None})).status_code == 422
+
+
+async def test_editing_after_changing_timezone_keeps_the_start(client):
+    ride = await add(client)
+    await client.patch("/api/v1/me", json={"timezone": "America/New_York"})
+    url = f"{URL}/{ride['id']}"
+    changed = (await client.patch(url, json={"name": "New", "local_start": ride["local_start"]})).json()
+    assert changed["started_at"] == ride["started_at"]
+
+
+async def test_half_a_character(client):
+    body = b'{"local_start": "2026-06-10T18:00:00", "moving_time": 60, "name": "\\ud800"}'
+    response = await client.post(URL, content=body, headers={"Content-Type": "application/json"})
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize("error", [TimeoutError, BrokenWorkerProcess])
+async def test_file_that_breaks_the_reader(client, monkeypatch, error):
+    async def fail(*_, **__):
+        raise error
+
+    monkeypatch.setattr(to_process, "run_sync", fail)
+    assert "couldn't be read" in (await upload(client)).json()["detail"]
+
+
+async def test_sensor_that_only_worked_for_a_moment(client, sessions):
+    ride_id = (await upload(client)).json()["id"]
+    async with sessions() as session:
+        await session.execute(update(RideStreams).values(time=[0, 1, 2], heart_rate=[None, 90, None]))
+        await session.commit()
+    monkeypatched = service.RECORDING_POINTS
+    service.RECORDING_POINTS = 2
+    try:
+        recording = (await client.get(f"{URL}/{ride_id}/recording")).json()
+    finally:
+        service.RECORDING_POINTS = monkeypatched
+    assert (recording["time"], recording["heart_rate"]) == ([0, 2], None)
 
 
 async def test_change_a_recorded_ride(client):
