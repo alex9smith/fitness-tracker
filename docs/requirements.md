@@ -16,7 +16,7 @@
 
 - Import from exercise bikes
 - Opt-in sharing, hiding the start and end of routes
-- Notifications for a met goal or an expiring Garmin key
+- Push notifications for a met goal, maintenance, or an expiring Garmin key
 - An installable phone app
 - Weather
 - Planned routes

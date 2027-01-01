@@ -19,6 +19,9 @@ test("bikes and their parts", async ({ page, api }) => {
   await page.getByLabel(/Needs doing/).fill("40");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(bike.getByText("Due now")).toBeVisible();
+  await page.getByRole("link", { name: "Home" }).first().click();
+  await expect(page.getByText("Due for maintenance: Chain on Road bike.")).toBeVisible();
+  await page.getByRole("link", { name: "See your bikes" }).click();
   await bike.getByRole("button", { name: "Chain is done" }).click();
   await page.getByRole("button", { name: "Save" }).click();
   await expect(bike).toContainText("0.0 km of 40.0 km");

@@ -13,6 +13,10 @@ import { useUser } from "../Layout/Layout";
 
 import "./Bikes.css";
 
+export function isDue({ every, distance }) {
+  return every !== null && distance >= every;
+}
+
 function Bikes() {
   const [data, setData] = useState(useLoaderData());
   const { units } = useUser();
@@ -134,14 +138,14 @@ function Bikes() {
 
 function Part({ part, units, onEdit, onDone }) {
   const { name, distance, every, since } = part;
-  const isDue = every !== null && distance >= every;
+  const isPartDue = isDue(part);
   const inUnits = (metres) => formatDistance(metres, units);
   return (
     <li>
       <div className="row">
         <span style={{ flex: 1 }}>
           <strong>{name}</strong>
-          {isDue && <strong className="part-due"> · Due now</strong>}
+          {isPartDue && <strong className="part-due"> · Due now</strong>}
           <br />
           <span className="muted">
             {inUnits(distance)}
@@ -169,7 +173,7 @@ function Part({ part, units, onEdit, onDone }) {
       {every !== null && (
         <span className="part-space">
           <span
-            className={isDue ? "part-bar part-bar-due" : "part-bar"}
+            className={isPartDue ? "part-bar part-bar-due" : "part-bar"}
             style={{ width: `${Math.min(100, (distance / every) * 100)}%` }}
           />
         </span>
