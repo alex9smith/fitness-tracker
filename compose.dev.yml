@@ -1,0 +1,20 @@
+# Local development, on top of compose.yml. See README.md.
+services:
+  web:
+    image: cycling-tracker:local
+    build: .
+    ports:
+      - 127.0.0.1:8080:8080
+    environment:
+      DEV_USER_EMAIL: ${DEV_USER_EMAIL:-test@example.com}
+      CORS_ORIGINS: http://localhost:3000
+
+  postgres:
+    ports:
+      # Not 5432, which a Postgres on this computer may be using.
+      - 127.0.0.1:5434:5432
+    volumes: !override
+      - postgres:/var/lib/postgresql
+
+volumes:
+  postgres:

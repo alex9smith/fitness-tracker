@@ -1,0 +1,41 @@
+# Production. See README.md for the settings. For local development, add compose.dev.yml.
+services:
+  web:
+    image: ghcr.io/alex9smith/cycling-tracker:${IMAGE_TAG:-main}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://cycling:${DB_PASSWORD:?}@postgres:5432/cycling
+      SECRET_KEY: ${SECRET_KEY:?}
+      # The app won't start without these two, or DEV_USER_EMAIL in development.
+      ACCESS_TEAM_DOMAIN: ${ACCESS_TEAM_DOMAIN:-}
+      ACCESS_AUD: ${ACCESS_AUD:-}
+      SYNC_INTERVAL_MINUTES: ${SYNC_INTERVAL_MINUTES:-}
+      MAP_STYLE_URL: ${MAP_STYLE_URL:-}
+    healthcheck:
+      # The image has no wget or curl.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  postgres:
+    # A new major version can't open the old data. It needs a dump and restore.
+    image: postgres:18.7-alpine
+    pull_policy: missing
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cycling
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+      POSTGRES_DB: cycling
+    volumes:
+      - ${DATA_DIR:?}/postgres:/var/lib/postgresql
+    healthcheck:
+      # Over TCP, because the temporary server that sets up a new database only listens on a socket.
+      test: ["CMD", "pg_isready", "-q", "-h", "127.0.0.1", "-U", "cycling"]
+      interval: 10s
+      timeout: 5s
+      retries: 5

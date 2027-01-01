@@ -1,0 +1,44 @@
+import { NavLink } from "react-router";
+import Icon from "../Icon/Icon";
+import LoginNotice from "../LoginNotice/LoginNotice";
+
+import "./TopNav.css";
+
+const pages = [
+  { to: "/", label: "Home", icon: "home" },
+  { to: "/settings", label: "Settings", icon: "settings" },
+];
+
+function TopNav() {
+  return (
+    <>
+      <header className="topnav">
+        <span className="topnav-brand">
+          <Icon name="bike" size={26} />
+          Cycling tracker
+        </span>
+        <nav aria-label="Main">
+          {pages.map(({ to, label }) => (
+            <NavLink key={to} to={to} end={to === "/"} className="topnav-link">
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+        <a href="/cdn-cgi/access/logout" className="logout">
+          Log out
+        </a>
+      </header>
+      <LoginNotice />
+      <nav aria-label="Main" className="tabbar">
+        {pages.map(({ to, label, icon }) => (
+          <NavLink key={to} to={to} end={to === "/"}>
+            <Icon name={icon} size={22} />
+            {label}
+          </NavLink>
+        ))}
+      </nav>
+    </>
+  );
+}
+
+export default TopNav;

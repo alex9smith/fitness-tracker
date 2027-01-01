@@ -1,0 +1,109 @@
+# Cycling tracker
+
+A self-hosted website for tracking cycling. It's made for a few people who share one installation, and each person only sees their own rides.
+
+One container runs a FastAPI application, which serves the API and a React / Vite single page application. Postgres stores the data.
+It's designed to run behind [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/access-controls/), which decides who can use it.
+
+`docs/requirements.md` lists what it does and might do later. `docs/adr` explains why it's built this way.
+
+## Hosting it
+
+You need a server with Docker, a domain on Cloudflare, and a way for Cloudflare to reach the server, such as [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/).
+
+1. In Cloudflare Zero Trust, create a self-hosted Access application for the address the app will have, with a policy that allows the people who can use it. Note its audience (AUD) tag.
+2. Put `compose.yml` in a folder on the server, with a `.env` file next to it that has the settings below.
+3. Send requests for the address to port 8080 of the `web` container. `compose.yml` publishes no ports, so either connect your tunnel or reverse proxy to its network, or publish one in a `compose.override.yml`.
+4. Run `docker compose up -d`.
+
+Anyone the Access policy lets in gets an account on their first visit. There is no other login. The app refuses requests that don't have a valid Access token.
+
+**Whoever runs the server can read everyone's rides**, which show where people live and when they're out. Make sure everyone who uses it is happy with that.
+
+### Settings
+
+| Variable                | Use                                                                       |
+| ----------------------- | ------------------------------------------------------------------------- |
+| `DB_PASSWORD`           | The database password. It goes into a URL, so use only letters and digits |
+| `DATA_DIR`              | The folder on the server that holds the database                          |
+| `SECRET_KEY`            | At least 32 characters, such as from `openssl rand -hex 32`               |
+| `ACCESS_TEAM_DOMAIN`    | The Cloudflare Access team domain, such as `my-team.cloudflareaccess.com` |
+| `ACCESS_AUD`            | The audience (AUD) tag of the Access application in front of this one     |
+| `SYNC_INTERVAL_MINUTES` | Optional. How often to check Garmin for new rides. Defaults to 30         |
+| `MAP_STYLE_URL`         | Optional. The [MapLibre](https://maplibre.org) style for maps             |
+| `IMAGE_TAG`             | Optional. The image to run. Defaults to `main`                            |
+
+### Backups
+
+Everything is in the database, including the original ride files:
+
+```bash
+docker compose exec -T postgres pg_dump -U cycling -Fc cycling > cycling.dump
+```
+
+Keep `SECRET_KEY` somewhere safe too, but not with the backups.
+
+### Updating and rolling back
+
+`docker compose pull && docker compose up -d` gets the latest image. The container applies database migrations when it starts.
+
+To go back, set `IMAGE_TAG` to an earlier `sha-` tag. If a migration was added since then, undo it first, using the newer image. An older image can't start on a database with a migration it doesn't know.
+
+```bash
+docker compose exec web alembic downgrade <the older image's last migration>
+```
+
+## Development
+
+You need Docker, [uv](https://docs.astral.sh/uv/) and the Node version in `.nvmrc`.
+
+To run everything as it runs on a server, at http://localhost:8080:
+
+```bash
+export DB_PASSWORD=cycling DATA_DIR=/unused SECRET_KEY=development-only-secret-key-0000000
+docker compose -f compose.yml -f compose.dev.yml up --build
+```
+
+Every request counts as `test@example.com`. Set `DEV_USER_EMAIL` to be someone else.
+
+For live reloading, keep the containers running, create `frontend/.env` from `frontend/.env.example` with `VITE_API_BASE_URL="http://localhost:8080"`, and run:
+
+```bash
+cd frontend
+npm ci
+npm start
+```
+
+### Tests
+
+The API tests use a real Postgres. By default that's the one from the command above, in a separate `cycling_test` database. Set `TEST_DATABASE_URL` to use another.
+
+```bash
+cd api
+uv run pytest
+uv run ruff check . && uv run ruff format .
+```
+
+The browser tests need Chrome, and use the app from the first command above. **They delete every ride in it.**
+
+```bash
+cd e2e
+npm ci
+npm test
+```
+
+**Never commit a real ride file.** It shows where someone lives. The tests make their own.
+
+### Changing the database
+
+Change the models, then create a migration and check what it does:
+
+```bash
+cd api
+export DATABASE_URL=postgresql+psycopg://cycling:cycling@localhost:5434/cycling SECRET_KEY=development-only-secret-key-0000000
+uv run alembic revision --autogenerate --rev-id 0002 -m "Describe the change"
+```
+
+### Publishing
+
+A push to `main` runs the tests, then publishes `ghcr.io/alex9smith/cycling-tracker` with the tags `main` and `sha-<commit>`.

@@ -1,0 +1,96 @@
+import { useState } from "react";
+import { useRevalidator } from "react-router";
+import { apiClient } from "../../services/apiClient";
+import { useUser } from "../Layout/Layout";
+
+const weekDays = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+];
+
+function Settings() {
+  const user = useUser();
+  const { revalidate } = useRevalidator();
+  const [status, setStatus] = useState({});
+  const timezones = [
+    ...new Set([user.timezone ?? "UTC", "UTC", ...Intl.supportedValuesOf("timeZone")]),
+  ].sort();
+
+  async function onSubmit(e) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    setStatus({ isSaving: true });
+    try {
+      await apiClient.changeUser({
+        units: form.get("units"),
+        timezone: form.get("timezone"),
+        week_start: Number(form.get("week_start")),
+      });
+      await revalidate();
+      setStatus({ message: "Saved" });
+    } catch (error) {
+      setStatus({ error: error.message });
+    }
+  }
+
+  return (
+    <div className="stack narrow">
+      <h1>Settings</h1>
+      <form className="panel stack" onSubmit={onSubmit}>
+        <h2>Your preferences</h2>
+        <p className="muted">Logged in as {user.email}</p>
+        <label className="field">
+          Distances
+          <select name="units" className="input" defaultValue={user.units}>
+            <option value="km">Kilometres</option>
+            <option value="mi">Miles</option>
+          </select>
+        </label>
+        <label className="field">
+          Timezone
+          <select
+            name="timezone"
+            className="input"
+            defaultValue={user.timezone ?? "UTC"}
+          >
+            {timezones.map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          Weeks start on
+          <select
+            name="week_start"
+            className="input"
+            defaultValue={user.week_start}
+          >
+            {weekDays.map((day, index) => (
+              <option key={day} value={index}>
+                {day}
+              </option>
+            ))}
+          </select>
+        </label>
+        {status.error && (
+          <div role="alert" className="notice-danger">
+            {status.error}
+          </div>
+        )}
+        <div className="row">
+          <button className="button button-primary" disabled={status.isSaving}>
+            Save
+          </button>
+          <span role="status">{status.message}</span>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+export default Settings;
